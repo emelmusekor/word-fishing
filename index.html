@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>영어 낚시터</title>
+<link rel="stylesheet" href="style.css">
+</head><body class="g4">
+<div id="app">
+ <!-- 시작 -->
+ <section id="title" class="screen show">
+  <div class="tbar">
+   <div class="logo"><span>영어</span><span>낚시터</span></div>
+   <div class="tools"><span class="coinChip"><i class="coin"></i><b id="tCoin">0</b></span><button id="bSound" class="ib" aria-label="소리"></button></div>
+  </div>
+  <canvas id="hero"></canvas>
+  <div class="gradeRow"><button data-g="4" class="gb"><b>4학년</b><small>도토리 연못</small></button><button data-g="6" class="gb"><b>6학년</b><small>아쿠아호 탐사</small></button></div>
+  <div id="unitGrid"></div>
+  <div class="trow"><button id="bTank" class="pill">수족관</button><button id="bBook" class="pill">도감</button><button id="bShop" class="pill">낚시용품</button></div>
+  <footer class="foot"><span id="clHost"></span><a href="teacher.html">선생님</a><a href="https://emelmusekor.github.io/play/">다른 게임</a></footer>
+ </section>
+ <!-- 판 고르기 -->
+ <section id="rounds" class="screen">
+  <div class="tbar"><button id="rBack" class="pill">뒤로</button><div id="rTitle" class="stt"></div><span class="coinChip"><i class="coin"></i><b id="rCoin">0</b></span></div>
+  <div class="rbar"><span id="rMast" class="mast"></span><span class="sp"></span><button id="rTank" class="pill sm">수족관</button><button id="rShop" class="pill sm">낚시용품</button></div>
+  <div id="rGrid"></div>
+  <div id="gear" class="ov"><div class="card gcard">
+   <h2 id="gName"></h2><p id="gHint"></p>
+   <div class="gsec">미끼</div><div id="gBaits" class="gcards"></div>
+   <div class="gsec">낚싯대</div><div id="gRods" class="gcards"></div>
+   <div class="grow"><button id="gGo" class="big">낚시 시작!</button><button id="gBack" class="pill">뒤로</button></div>
+  </div></div>
+ </section>
+ <!-- 낚시 -->
+ <section id="game" class="screen">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+   <div class="hrow">
+    <div id="baits"></div>
+    <div id="goal"></div>
+    <span class="coinChip sm"><i class="coin"></i><b id="coinN">0</b></span>
+    <button id="bPause" class="ib" aria-label="멈춤"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
+   </div>
+   <div class="tbarT"><div id="timeFill"></div><b id="timeTxt"></b></div>
+   <div id="prompt" class="off">
+    <button id="say" class="sayb" aria-label="다시 듣기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    <div class="pm"><div id="pEmo"></div><div id="pBig"></div><div id="pSub"></div><div id="pBuilt"></div></div>
+    <button id="noSnd" class="nosnd" style="display:none"></button>
+   </div>
+  </div>
+  <div id="reel"><div class="rg"><div class="rl">줄</div><div class="bar"><i id="tenFill"></i><u></u></div></div><div class="rg"><div class="rl">끌어올리기</div><div class="bar pro"><i id="proFill"></i></div></div><button id="reelBtn"><span id="reelTxt">꾹 눌러요!</span></button></div>
+  <div id="quizT"></div><div id="quiz"></div>
+  <div id="hint"></div><div id="banner"></div><div id="toast"></div>
+  <div id="pauseBox" class="ov"><div class="card"><h2>멈춤</h2><button id="pResume" class="big">계속</button><button id="pSound" class="pill"></button><button id="pQuit" class="pill">나가기</button></div></div>
+  <div id="result" class="ov"><div class="card" id="resCard"></div></div>
+ </section>
+ <!-- 낚시용품 -->
+ <section id="shop" class="screen">
+  <div class="tbar"><button id="sBack" class="pill">뒤로</button><div class="stt">낚시용품</div><span class="coinChip"><i class="coin"></i><b id="sCoin">0</b></span></div>
+  <div id="shopBody"></div>
+ </section>
+ <!-- 수족관 -->
+ <section id="tank" class="screen">
+  <div class="tbar"><button id="tBack" class="pill">뒤로</button><div class="stt" id="tTitle">수족관</div><span class="coinChip"><i class="coin"></i><b id="tkCoin">0</b></span></div>
+  <div id="tankWrap"><canvas id="tankCv"></canvas><div id="tankTip"></div></div>
+  <div id="decorRow"></div>
+ </section>
+ <!-- 도감 -->
+ <section id="book" class="screen">
+  <div class="tbar"><button id="bkBack" class="pill">뒤로</button><div class="stt">도감</div><span></span></div>
+  <div class="gradeRow tabs"><button data-t="f" class="gb">물고기</button><button data-t="w" class="gb">익힌 말</button></div>
+  <div id="bookBody"></div>
+ </section>
+</div>
+<script src="classlink-config.js"></script>
+<script src="classlink.js" data-game="fs"></script>
+<script src="content.js"></script>
+<script src="qgen.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body></html>
