@@ -154,8 +154,8 @@ body.g4 .sc{background:#fff}
 #tankTip{position:absolute;background:rgba(0,0,0,.75);color:#fff;font-weight:800;border-radius:12px;padding:6px 12px;font-size:15px;display:none;pointer-events:none;white-space:nowrap}
 #tankTip.show{display:block}
 #decorRow{display:flex;gap:8px;padding:8px 12px 12px;overflow-x:auto;flex:none}
-.dcc{flex:none;width:84px;background:var(--pill);border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;color:var(--ink);box-shadow:0 2px 5px rgba(0,0,0,.18)}
-.dcc canvas{width:56px;height:56px}.dcc b{font-size:13.5px}.dcc.own{outline:3px solid var(--ac)}
+.dcc{flex:none;width:84px;background:var(--pill);border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:104px;color:var(--ink);box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.dcc canvas{width:56px;height:56px}.dcc b{font-size:13.5px}.dcc .dn{font-style:normal;font-weight:900;font-size:13px;line-height:1.1}.dcc.own{outline:3px solid var(--ac)}
 /* 도감 */
 #bookBody{flex:1;overflow-y:auto;padding:6px 14px 18px}
 .bhead{font-weight:900;font-size:18px;margin:4px 0 8px}

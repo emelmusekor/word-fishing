@@ -7,7 +7,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const shuffle = QG.shuffle, pick = QG.pick;
 const BANDS = [.16,.46,.74];
 const RODS = [ {n:'대나무 낚싯대', reel:.80, str:1.0, cost:0}, {n:'유리 낚싯대', reel:.92, str:.9, cost:60}, {n:'탄소 낚싯대', reel:1.06, str:.8, cost:140}, {n:'황금 낚싯대', reel:1.22, str:.7, cost:260} ];
-const BOSSES = { carp:{ko:'심술쟁이 잉어', sp:'boss4a'}, lord:{ko:'호수의 주인', sp:'boss4b'}, angler:{ko:'심해 아귀', sp:'boss6a'}, squid:{ko:'북극 대왕오징어', sp:'boss6b'} };
+const BOSSES = { carp:{ko:'심술쟁이 잉어', sp:'boss4a'}, lord:{ko:'호수의 주인', sp:'boss4b'}, turtle:{ko:'큰 거북 대왕', sp:'boss4c'}, whale:{ko:'고래 대왕', sp:'boss6c'}, angler:{ko:'심해 아귀', sp:'boss6a'}, squid:{ko:'북극 대왕오징어', sp:'boss6b'} };
 const NSPEC = {4:9, 6:9};
 
 /* ---------- 이름표 모양(그리기와 같은 계산을 써요) ---------- */
@@ -35,10 +35,10 @@ function newRound(g,u,ri,o){
     fish:[], hook:{st:'ready',x:0,y:0,tx:0,ty:0,t:0,dur:0,rest:0,f:null,fight:null}, q:null, wi:0, built:[], qst:{i:0,last:''}, ctx:QG.ctxFor(g,u,!!spec.review),
     got:0, goal:spec.goal, coins:0, combo:0, bestCombo:0, lost:0, redo:[], redoLeft:0, redoDone:0, redoMade:0, mast:{}, firstTry:0, catches:[], stats:{casts:0,wrong:0,snaps:0,escape:0,thief:0,boots:0,chests:0,big:0,golds:0},
     pend:0, waveReady:false, idle:0, quiz:null, nextBoot:18+rnd()*12, nextChest:spec.bonus?5:28+rnd()*14, nextBig: 9+rnd()*8, bigFish:null, assist:o.assist|0,
-    wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0
+    wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
   };
-  S.baitMax = 6 + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
-  S.baits = S.baitMax; S.idleLim = Math.min(5.5, 27.5/S.baitMax);
+  S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:spec.goal)-12)*(g===4?.5:.9)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
+  S.baits = S.baitMax; S.idleLim = S.baitMax>=9 ? 5.5 : Math.min(5.5, 27.5/S.baitMax); S.thiefN = S.baitMax>=9 ? 2 : 1;
   S.bite = 14 + (gear.float|0)*8 + (S.bait==='glow'?14:0);
   const tpq = spec.tpq || (g===4?15:13);
   S.timeMax = endless ? 0 : (spec.fixedTime || (spec.goal*tpq+22)); if(S.assist>=1 && !spec.fixedTime) S.timeMax*=1.2;
@@ -56,7 +56,7 @@ function emit(S,k,o){ if(S.on) try{ S.on(k,o||{}); }catch(e){} }
 
 function setGeo(S,W,H){
   const ow=S.W, oh=S.H, owy=S.wy, oby=S.by;
-  S.W=W; S.H=H; S.wy=Math.max(150, H*(W<800?.33:.27)); S.by=H-24; S.font = (S.g===4?34:30)*(W<800?.88:1);
+  S.W=W; S.H=H; S.wy=Math.max(150, H*(W<800?.33:.27)); S.by=H-24-(W<800?96:0); S.font = (S.g===4?34:30)*(W<800?.88:1);
   S.rodX=S.rodTX=W*.13;
   if(S.fish){ S.fish.forEach(f=>{ f.x*=W/ow; const b=(f.y0-owy)/(oby-owy); f.y0=S.wy+b*(S.by-S.wy); f.y=f.y0; }); }
   const H0=S.hook; if(H0){ H0.x*=W/ow; H0.tx*=W/ow; H0.y = S.wy+(H0.y-owy)/(oby-owy)*(S.by-S.wy); H0.ty = S.wy+(H0.ty-owy)/(oby-owy)*(S.by-S.wy); }
@@ -80,15 +80,16 @@ function mkFish(S, o){
 }
 function spawnWave(S){
   const q=S.q, w=q.waves[S.wi]; S.waveId++;
-  const lanes=w.lanes.filter(l=>!l.wall), bands=shuffle([0,1,2]).slice(0,lanes.length);
+  const lanes=w.lanes.filter(l=>!l.wall), b3=shuffle([0,1,2]), bands=lanes.map((_,i)=>b3[i%3]);
   const xs=[], fs=[];
   lanes.forEach((l,i)=>{
     const f=mkFish(S,{text:l.t||l.e||'', emo:!l.t&&!!l.e, ok:!!l.ok, band:bands[i], wave:S.waveId, gold: S.goldAll || rnd()<.11});
     fs.push(f);
   });
+  if(fs.length>3){ const ys=shuffle([.12,.31,.5,.69,.88]); fs.forEach((f,i)=>{ f.y0=S.wy+(S.by-S.wy)*ys[i]; f.y=f.y0; }); }
   // 가로 자리를 고르게 흩어 놓기
-  const slots=shuffle([.2,.5,.8]); fs.forEach((f,i)=>{ f.x = clamp(S.W*slots[i]+ (rnd()-.5)*S.W*.12, f.w/2+12, S.W-f.w/2-12); S.fish.push(f); });
-  S.waveReady=true; S.idle=-(S.g===6?1.8:1.2); S.waveT=0;
+  const slots=lanes.length>3?shuffle([.14,.32,.5,.68,.86]):shuffle([.2,.5,.8]); fs.forEach((f,i)=>{ f.x = clamp(S.W*slots[i]+ (rnd()-.5)*S.W*.12, f.w/2+12, S.W-f.w/2-12); S.fish.push(f); });
+  S.waveReady=true; S.idle=-(S.g===6?1.8:1.2); S.waveT=0; S.mLeft=q.multi||1;
   emit(S,'wave',{q:q,wi:S.wi});
 }
 function removeWaveFish(S, keep){
@@ -101,7 +102,10 @@ function cast(S,x,y){
   const H=S.hook; if(H.st==='fight'||H.st==='tug') return false;
   if(S.ice){ let b=0,bd=1e9; S.holes.forEach((h,i)=>{ const d=Math.abs(h*S.W-x); if(d<bd){ bd=d; b=i; } }); x=S.holes[b]*S.W; }
   x=clamp(x,24,S.W-24); y=clamp(y,S.wy+44,S.by-16);
-  H.st='fly'; H.tx=x; H.ty=y; H.t=0; H.dur=.2+(y-S.wy)/950; H.x=x; H.y=S.wy; H.rest=0; S.idle=0; S.stats.casts++; S.rodTX=S.W*.13;
+  H.tgt=null; H.miss=false;
+  if(!S.ice){ let bf=null, bd=9; const m=S.bite+4; for(const f of S.fish){ if(f.state!=='swim'||f.cool>0||f.alpha<.5) continue; const dx=(x-f.x)/(f.w/2+m), dy=(y-f.y)/(f.h/2+m), d=dx*dx+dy*dy; if(d<=1&&d<bd){ bd=d; bf=f; } }
+    if(bf){ H.tgt=bf; x=bf.x; y=bf.y; } else H.miss=true; }
+  H.st='fly'; H.tx=x; H.ty=y; H.t=0; H.dur=.2+(y-S.wy)/950; if(H.miss) emit(S,'aimmiss',{x:x,y:y}); H.x=x; H.y=S.wy; H.rest=0; S.idle=0; S.stats.casts++; S.rodTX=S.W*.13;
   emit(S,'cast',{x:x,y:y});
   return true;
 }
@@ -117,6 +121,7 @@ function bitCheck(S){
   }
   return best;
 }
+function landTarget(S){ const H=S.hook; if(S.ice) return bitCheck(S); if(H.miss) return null; const f=H.tgt; if(f && f.state==='swim' && f.cool<=0 && f.alpha>.3) return f; return null; }
 function loseBait(S, why){
   S.baits--; S.lost++; S.combo=0; emit(S,'bait',{why:why,left:S.baits});
   if(S.baits<=0) finish(S,false,'bait');
@@ -139,6 +144,7 @@ function tugEnd(S){
   const H=S.hook, f=H.f; H.st='ready'; H.f=null;
   if(H.kind==='wrong'){
     f.state='away'; f.t=0; f.dir=(f.x<S.W/2)?-1:1; emit(S,'wrong',{f:f}); S.combo=0;
+    S.fish.forEach(o=>{ if(o.wave===S.waveId && o.ok && o.type==='opt' && o.state==='swim') o.flash=1.1; });
     if(S.spec.bonus){ S.timeLeft-=3; emit(S,'bait',{why:'time',left:S.baits}); } else loseBait(S,'wrong');
   } else if(H.kind==='boot'){
     S.stats.boots++; const c = rnd()<.4 ? 3 : 0; S.coins+=c; f.state='lift'; f.t=0; f.junk=1; emit(S,'boot',{f:f,coins:c});
@@ -164,6 +170,7 @@ function landed(S){
   if(S.bait==='treasure') c*=2; S.coins+=c; S.got++;
   S.built.push(f.text); S.catches.push({sp:f.sp, gold:f.gold, text:q.pieces?q.done:f.text, key:q.key, size:Math.round(12+rnd()*40)});
   emit(S,'landed',{f:f,coins:c,gold:f.gold});
+  if(S.mLeft>1){ S.mLeft--; S.idle=-1; afterCatchMulti(S); return; }
   removeWaveFish(S,f);
   S.waveReady=false;
   S.wi++;
@@ -175,6 +182,7 @@ function landed(S){
   }
   afterCatch(S);
 }
+function afterCatchMulti(S){ if(S.endless) return; if(S.got>=S.goal && S.phase==='play'){ /* 목표 도달해도 이 문제는 마저 */ } }
 function redoCorrect(S){ /* 다시 도전에서 정답 — landed 에서 처리 */ }
 function afterCatch(S){
   if(S.endless){ S.spd = Math.min(1.8, S.spd0*(1+Math.floor(S.got/6)*.05)); }
@@ -245,7 +253,7 @@ function update(S,dt){
   for(let i=S.fish.length-1;i>=0;i--){
     const f=S.fish[i];
     if(f.state==='swim'){
-      f.alpha=Math.min(1,f.alpha+dt*3); f.cool-=dt;
+      f.alpha=Math.min(1,f.alpha+dt*3); f.cool-=dt; if(f.flash>0) f.flash-=dt;
       f.x+=f.dir*f.v*S.spd*dt*(f.type==='chest'?0:1);
       const lo=f.w*.5+8, hi=S.W-f.w*.5-8;
       if(f.x<lo){ f.x=lo; f.dir=1; } else if(f.x>hi){ f.x=hi; f.dir=-1; }
@@ -260,10 +268,10 @@ function update(S,dt){
   // 찌
   S.rodX += (S.rodTX-S.rodX)*Math.min(1,dt*6);
   if(H.st==='fly'){
-    H.t+=dt; const k=clamp((H.t-.18)/Math.max(.01,H.dur-.18),0,1); H.y=S.wy+(H.ty-S.wy)*k;
-    if(H.t>=H.dur){ H.st='rest'; H.rest=2.8+(S.bait==='glow'?.8:0); H.y=H.ty; const f=bitCheck(S); if(f) bite(S,f); }
+    H.t+=dt; if(H.tgt&&H.tgt.state==='swim'){ H.tx=H.tgt.x; H.ty=H.tgt.y; H.x=H.tx; } const k=clamp((H.t-.18)/Math.max(.01,H.dur-.18),0,1); H.y=S.wy+(H.ty-S.wy)*k;
+    if(H.t>=H.dur){ H.st='rest'; H.rest=H.miss?1.3:2.8+(S.bait==='glow'?.8:0); H.y=H.ty; const f=landTarget(S); if(f) bite(S,f); }
   } else if(H.st==='rest'){
-    H.rest-=dt; const f=bitCheck(S); if(f) bite(S,f); else if(H.rest<=0){ H.st='ready'; emit(S,'retract',{}); }
+    H.rest-=dt; const f=landTarget(S); if(f) bite(S,f); else if(H.rest<=0){ H.st='ready'; emit(S,'retract',{}); }
   } else if(H.st==='tug'){
     H.t+=dt; const f=H.f; if(f){ H.x=f.x; H.y=f.y; } if(H.t>=(H.kind==='chest'?.25:.6)) tugEnd(S);
   } else if(H.st==='fight'){
@@ -274,7 +282,7 @@ function update(S,dt){
   const idleNow = H.st==='ready' && !S.quiz && (S.waveReady || S.phase==='boss');
   if(idleNow){
     S.idle+=dt; S.gull = clamp((S.idle-(S.idleLim-1.6))/1.6,0,1);
-    if(S.idle>=S.idleLim){ S.idle=0; S.stats.thief++; emit(S,'thief',{}); loseBait(S,'thief'); }
+    if(S.idle>=S.idleLim){ S.idle=0; S.stats.thief++; emit(S,'thief',{}); for(let i=0;i<S.thiefN&&!S.over;i++) loseBait(S,'thief'); }
   } else S.gull=Math.max(0,S.gull-dt*2);
   // 장화·보물 상자·큰 놈
   if(S.phase==='play' && !S.endless || S.endless){

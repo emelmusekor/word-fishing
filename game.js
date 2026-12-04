@@ -14,12 +14,12 @@ const store={ get(k,d){ try{ const v=localStorage.getItem(K+k); return v==null?d
 WF.store=store;
 const prog={g4:store.get('prog4',{}), g6:store.get('prog6',{})};
 const saveProg=g=>store.set('prog'+g, prog['g'+g]);
-function up(g,u){ const P=prog['g'+g]; const o=P[u]||(P[u]={stars:[],mast:{},zs:[0,0,0,0],endless:0,storm:0}); while(o.stars.length<16) o.stars.push(0); if(!o.zs) o.zs=[0,0,0,0]; return o; }
+function up(g,u){ const P=prog['g'+g]; const o=P[u]||(P[u]={stars:[],mast:{},zs:[0,0,0,0,0],endless:0,storm:0}); while(o.stars.length<20) o.stars.push(0); if(!o.zs) o.zs=[0,0,0,0,0]; while(o.zs.length<5) o.zs.push(0); return o; }
 const mastCount=(g,u)=>Object.keys(up(g,u).mast).length;
 const clearedCount=(g,u)=>up(g,u).stars.filter(x=>x>0).length;
 const starSum=(g,u)=>up(g,u).stars.reduce((a,b)=>a+b,0);
-const unitDone=(g,u)=>clearedCount(g,u)>=16;
-function medal(g,u){ const c=clearedCount(g,u), s=starSum(g,u); if(c>=16&&s>=40) return 3; if(c>=12) return 2; if(c>=5) return 1; return 0; }
+const unitDone=(g,u)=>clearedCount(g,u)>=20;
+function medal(g,u){ const c=clearedCount(g,u), s=starSum(g,u); if(c>=20&&s>=50) return 3; if(c>=15) return 2; if(c>=5) return 1; return 0; }
 Object.assign(WF,{up,mastCount,clearedCount,starSum,unitDone,medal});
 
 const wal = Object.assign({coins:0, baits:{glow:0,treasure:0}, rods:[1,0,0,0], rodSel:0, float:0, bucket:0}, store.get('wallet',{}));
@@ -89,7 +89,7 @@ function resize(){
   const hh=$('#hud'); if(hh && G.S) hh.style.setProperty('--wy',(G.S.wy*SC)+'px');
 }
 window.addEventListener('resize',resize); WF.resize=resize;
-const zoneOf=(g,ri,storm)=>{ if(G.endless) return g===4?(storm?'moonlake':'dawn'):(storm?'deep':'sea'); return QG.ZONES[g][Math.min(3,Math.floor(ri/4))].id; };
+const zoneOf=(g,ri,storm)=>{ if(G.endless) return g===4?(storm?'moonlake':'dawn'):(storm?'deep':'sea'); return QG.ZONES[g][Math.min(4,Math.floor(ri/4))].id; };
 function toast(t){ const b=$('#toast'); if(!b) return; b.textContent=t; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 WF.toast=toast;
 function banner(a,b,ms){ const el=$('#banner'); if(!el) return; el.innerHTML='<div class="b1"></div><div class="b2"></div>'; el.children[0].textContent=a; el.children[1].textContent=b||''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(banner.t); banner.t=setTimeout(()=>el.classList.remove('show'),ms||2000); }
@@ -129,6 +129,7 @@ function onEv(k,o){
   const S=G.S; if(!S) return;
   if(k==='wave'){ G.lastQ=o.q; refreshPrompt(); if(o.q.say && (o.wi===0 || o.q.kind==='spell')) { if(o.wi===0) say(o.q.say); } }
   else if(k==='cast'){ SFX.cast(); }
+  else if(k==='aimmiss'){ toast('물고기를 눌러요'); }
   else if(k==='bite'){ SFX.bite(); splash(o.f.x,o.f.y,10); if(o.f.type==='opt' && o.f.ok && !G.tutDone){ G.tutDone=true; } }
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
   else if(k==='warn'){ SFX.warn(); }
@@ -200,9 +201,10 @@ cv.addEventListener('pointerdown',e=>{
   actx(); const p=toLogical(e); G.aim.x=p.x; G.aim.y=p.y; G.aim.on=true; G.kb=false;
   if(S.hook.st==='fight'){ FE.reel(S,true); return; }
   if(S.quiz) return;
+  if(S.lan){ const L=S.light; const inside=L.on && Math.hypot(p.x-L.x,p.y-L.y)<S.lightR; L.x=p.x; L.y=p.y; L.on=true; S.idle=Math.min(S.idle,0); if(!inside){ toast('등불 안의 글자를 읽고 눌러요'); return; } }
   FE.cast(S,p.x,p.y);
 });
-cv.addEventListener('pointermove',e=>{ const S=G.S; if(!S||G.auto) return; const p=toLogical(e); G.aim.x=p.x; G.aim.y=p.y; G.aim.on=true; G.kb=false; });
+cv.addEventListener('pointermove',e=>{ const S=G.S; if(!S||G.auto) return; const p=toLogical(e); if(S.lan){ S.light.x=p.x; S.light.y=p.y; S.light.on=true; } G.aim.x=p.x; G.aim.y=p.y; G.aim.on=true; G.kb=false; });
 const relUp=e=>{ const S=G.S; if(S&&!G.auto) FE.reel(S,false); };
 cv.addEventListener('pointerup',relUp); cv.addEventListener('pointercancel',relUp); cv.addEventListener('lostpointercapture',relUp);
 document.addEventListener('keydown',e=>{
@@ -280,8 +282,10 @@ function draw(){
   if(night){ c.fillStyle='rgba(8,14,50,.34)'; c.fillRect(0,0,S.W,S.H); }
   if(S.wx==='dusk'){ c.fillStyle='rgba(255,120,60,.14)'; c.fillRect(0,0,S.W,S.H); }
   A.bubbles(c,S,tt);
+  if(S.lan && !S.bot){ const L=S.light; if(L.on){ const g=c.createRadialGradient(L.x,L.y,10,L.x,L.y,S.lightR); g.addColorStop(0,'rgba(255,244,170,.55)'); g.addColorStop(1,'rgba(255,244,170,0)'); c.fillStyle=g; c.fillRect(L.x-S.lightR,L.y-S.lightR,S.lightR*2,S.lightR*2); } }
   // 꾸미기 배경 (수족관 장식 일부)
   // 물고기
+  if(S.gull>0 && G.tip){ gullDraw(c,S,G.tip,S.gull,tt); }
   const fs=S.fish.slice().sort((a,b)=>a.y-b.y);
   fs.forEach(f=>{ A.fish(c,f,S.g,tt,S.font,S); });
   // 얼음/부두/배
@@ -290,11 +294,10 @@ function draw(){
   const H=S.hook, F=H.fight, pull=F?F.T:0;
   const foot = S.ice ? {x:S.W*.1,y:S.wy-24} : S.g===4 ? {x:S.W*.1,y:S.wy-20} : {x:S.W*.1,y:S.wy-30};
   if(S.g===4) A.raccoon(c,foot.x,foot.y,tt,pull); else A.explorer(c,foot.x,foot.y,tt,pull);
-  const tip=A.rod(c,foot.x+28,foot.y-44,H.st==='fight',pull);
+  const tip=A.rod(c,foot.x+28,foot.y-44,H.st==='fight',pull); G.tip=tip;
   // 줄과 찌
   drawLine(c,S,tip,tt);
   // 갈매기
-  if(S.gull>0){ const k=S.gull; gullDraw(c,S,tip,k,tt); }
   // 조준 표시
   if(G.aim.on && H.st==='ready' && !S.over && !S.quiz){ const ax=S.ice?nearHole(S,G.aim.x):G.aim.x; c.save(); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=2.5; c.setLineDash([6,6]); c.beginPath(); c.arc(ax,G.aim.y,22,0,Math.PI*2); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(ax-30,G.aim.y); c.lineTo(ax+30,G.aim.y); c.moveTo(ax,G.aim.y-30); c.lineTo(ax,G.aim.y+30); c.stroke(); c.restore(); }
   // 날씨

@@ -32,6 +32,8 @@ const PROPER = new Set();
   });
   u.words.forEach(w=>w.en.split(' ').forEach(tk=>{ if(/^[A-Z]/.test(tk)) PROPER.add(norm(tk)); }));
 }));
+/* 다른 곳에서 소문자로도 쓰이는 낱말(How, It's 등)은 이름이 아니니 맨 앞이어도 소문자로 보여 준다 */
+(function(){ const low=new Set(); [4,6].forEach(g=>units(g).forEach(u=>{ u.sentences.map(s=>s.en).concat(u.qa.map(x=>x.q), u.qa.map(x=>x.a), u.words.map(w=>w.en)).forEach(t=>{ t.split(' ').forEach(tk=>{ if(/^[a-z]/.test(tk)) low.add(norm(tk)); }); }); })); low.forEach(w=>PROPER.delete(w)); ['how',"it's",'what','where','who','when','why','this','that','is','are','do','does','can','my','your','the'].forEach(w=>PROPER.delete(w)); })();
 const stripP = t => t.replace(/[.,?!]+$/,'');
 function disp(t){
   t=stripP(t); const n=t.toLowerCase();
@@ -214,7 +216,21 @@ G.tf = c => { const w=takeFrom(c,'tf',words(c)); if(!w) return null; const d=dis
   return Q({kind:'tf', key:'w:'+w.en, unit:w.u, say:w.en, head, waves:[{lanes:tfLanes(yes)}]}); };
 G.tfqa = c => { const x=takeFrom(c,'tq',qas(c)); if(!x) return null; const d=qaDis(c,x); if(!d) return null; const yes=Math.random()<.5;
   return Q({kind:'tfqa', key:'q:'+x.q+'|'+x.a, unit:x.u, say:x.q, head:{big:x.q, sub:'→ '+(yes?x.a:d[0])}, waves:[{lanes:tfLanes(yes)}]}); };
-const FALL = {pic:'mean',picgate:'listen',first:'mean',spell:'mean',miss:'mean',fake:'mean',trap:'mean',sentlisten:'listen',order:'sentlisten',orderL:'sentlisten',blank:'mean',wrongsent:'sentlisten',qa:'mean',qarev:'qa',tf:'mean',tfqa:'qa',listen:'mean',mean:null};
+G.school = c => { const w=takeFrom(c,'sch',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,3,hasEmo); if(!d) return null;
+  return Q({kind:'school', key:'w:'+w.en, unit:w.u, say:w.en, multi:2, head:{big:w.ko, sub:'글자와 그림, 둘 다 낚아요'}, waves:[{lanes:shuffle([{t:w.en,ok:true},{e:w.emoji,ok:true},{t:d[0].en},{e:d[1].emoji},{t:d[2].en}])}]}); };
+G.fakehunt = c => { const w=takeFrom(c,'fh',words(c,x=>spellOK(x,3,9))); if(!w) return null; const f=fakes(w.en); if(!f) return null; const d=distWords(c,w,1,x=>spellOK(x,3,9)); if(!d) return null;
+  return Q({kind:'fakehunt', key:'w:'+w.en, unit:w.u, head:{big:'틀린 철자를 낚아요'}, waves:[{lanes:shuffle([{t:f[0],ok:true},{t:w.en,ok:false},{t:d[0].en,ok:false}])}]}); };
+G.wrongfind = c => { const s=takeFrom(c,'wf',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
+  const dt=tokensOf(s).map(disp), p=endP(s.en); let bad=null; for(let t=0;t<30&&!bad;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(norm(str)!==norm(s.en)) bad=str; }
+  if(!bad || /^[A-Z]/.test(bad)!==/^[A-Z]/.test(s.en)) return null; const ds=shuffle(units(c.g).reduce((a,u)=>a.concat(u.sentences),[]).filter(x=>norm(x.en)!==norm(s.en) && endP(x.en)===p && tokensOf(x).length>=3));
+  const exist=new Set(units(c.g).reduce((a,u)=>a.concat(u.sentences.map(x=>norm(x.en))),[])); if(exist.has(norm(bad))) return null; if(ds.length<1) return null;
+  const lenOk=ds.filter(x=>Math.abs(tokensOf(x).length-tokensOf(s).length)<=2); const o=(lenOk.find(x=>/^[A-Z]/.test(x.en)===/^[A-Z]/.test(s.en))||ds.find(x=>/^[A-Z]/.test(x.en)===/^[A-Z]/.test(s.en))); if(!o) return null;
+  return Q({kind:'wrongfind', key:'s:'+s.en, unit:s.u, head:{big:'어순이 틀린 문장을 낚아요'}, waves:[{lanes:shuffle([{t:bad,ok:true},{t:s.en,ok:false},{t:o.en,ok:false}])}]}); };
+G.dialog = c => { const x=takeFrom(c,'dg',qas(c)); if(!x) return null; const d=qaDis(c,x); if(!d) return null;
+  const bad=new Set(); units(c.g).forEach(u=>u.qa.forEach(y=>{ if(norm(y.a)===norm(x.a)||norm(y.q)===norm(x.q)) bad.add(norm(y.q)); }));
+  const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(!bad.has(norm(y.q)) && qs.indexOf(y.q)<0) qs.push(y.q); })); const oq=shuffle(qs).slice(0,2); if(oq.length<2) return null;
+  return Q({kind:'dialog', key:'q:'+x.q+'|'+x.a, unit:x.u, head:{big:x.ko[0], sub:'→ '+x.ko[1]}, pieces:[x.q,x.a], join:' ', done:x.q+' '+x.a, endp:'', waves:[{lanes:lane3({t:x.q},{t:oq[0]},{t:oq[1]})},{lanes:lane3({t:x.a},{t:d[0]},{t:d[1]})}]}); };
+const FALL = {school:'pic',fakehunt:'fake',wrongfind:'wrongsent',dialog:'qa',pic:'mean',picgate:'listen',first:'mean',spell:'mean',miss:'mean',fake:'mean',trap:'mean',sentlisten:'listen',order:'sentlisten',orderL:'sentlisten',blank:'mean',wrongsent:'sentlisten',qa:'mean',qarev:'qa',tf:'mean',tfqa:'qa',listen:'mean',mean:null};
 function make(c, kind){
   let k=kind, q=null;
   for(let n=0;n<6 && k;n++){ try{ q=G[k](c); }catch(e){ q=null; } if(q) break; k=FALL[k]; }
@@ -224,8 +240,8 @@ function make(c, kind){
 
 /* ---------- 판 설계 (낚시터) ---------- */
 const ZONES = {
-  4:[{id:'dawn', name:'새벽 연못'},{id:'brook', name:'도토리 개울'},{id:'sunset', name:'노을 호수'},{id:'moonlake', name:'달밤 호수'}],
-  6:[{id:'sea', name:'푸른 바다'},{id:'reef', name:'산호 숲'},{id:'deep', name:'깊은 바다'},{id:'ice', name:'얼음 바다'}]
+  4:[{id:'dawn', name:'새벽 연못'},{id:'brook', name:'도토리 개울'},{id:'sunset', name:'노을 호수'},{id:'moonlake', name:'달밤 호수'},{id:'starpond', name:'별빛 연못'}],
+  6:[{id:'sea', name:'푸른 바다'},{id:'reef', name:'산호 숲'},{id:'deep', name:'깊은 바다'},{id:'ice', name:'얼음 바다'},{id:'trench', name:'어둠의 바다'}]
 };
 const R = (id,name,hint,kinds,o) => Object.assign({id,name,hint,kinds,goal:12,mix:false,sp:1,wx:''}, o||{});
 const ROUNDS = {
@@ -245,7 +261,11 @@ const ROUNDS = {
   R('miss','빠진 글자 낚기','빠진 글자를 골라요!',['miss'],{wx:'night'}),
   R('review','지난 단원 섞어 낚기','앞에서 배운 낱말!',['pic','listen','mean','picgate'],{mix:true,review:true,goal:13,wx:'night'}),
   R('speed','반딧불 스피드','빠르게 낚아요!',['listen','pic','picgate','first','mean','tf'],{mix:true,sp:1.35,goal:14,tpq:9,wx:'night'}),
-  R('boss2','호수의 주인','호수의 주인을 낚아요!',['spell','order','fake','miss','listen','pic'],{mix:true,boss:'lord',goal:8,quizzes:3})
+  R('boss2','호수의 주인','호수의 주인을 낚아요!',['spell','order','fake','miss','listen','pic'],{mix:true,boss:'lord',goal:8,quizzes:3}),
+  R('school','그물로 무리 낚기','같은 뜻 무리를 한꺼번에!',['school'],{xb:2}),
+  R('lantern','밤낚시 등불','등불 안에서 글자가 보여요!',['mean','pic','listen'],{mix:true,lan:true,wx:'night'}),
+  R('fakehunt','틀린 철자 찾기','틀린 철자를 낚아요!',['fakehunt']),
+  R('boss3','큰 거북 대왕','대왕을 낚아요!',['listen','pic','mean','picgate','first','miss'],{mix:true,boss:'turtle',goal:8,quizzes:3,review:true})
  ],
  6:[
   R('mean','뜻 보고 낚기','뜻에 맞는 낱말!',['mean']),
@@ -263,9 +283,16 @@ const ROUNDS = {
   R('ice1','얼음 구멍 낚시','구멍 아래로 낚아요!',['qa','blank','mean'],{mix:true,ice:true,wx:'ice',goal:12}),
   R('orderL','듣고 문장 완성','듣고 차례로!',['orderL'],{goal:16,ice:true,wx:'ice'}),
   R('speed','번개 스피드','번개처럼 낚아요!',['qa','blank','mean','listen','trap','tfqa'],{mix:true,sp:1.3,goal:14,tpq:8.5,review:true,ice:true,wx:'ice'}),
-  R('boss2','북극 대왕오징어','대왕오징어를 낚아요!',['qa','blank','order','wrongsent','trap','qarev'],{mix:true,boss:'squid',goal:8,quizzes:3,wx:'ice'})
+  R('boss2','북극 대왕오징어','대왕오징어를 낚아요!',['qa','blank','order','wrongsent','trap','qarev'],{mix:true,boss:'squid',goal:8,quizzes:3,wx:'ice'}),
+  R('dialog','대화 차례 낚기','질문 다음에 대답!',['dialog'],{goal:16}),
+  R('sonar','소나 낚시','소리가 닿는 곳만 보여요!',['qa','blank','mean'],{mix:true,lan:true,wx:'night'}),
+  R('wrongfind','어색한 문장 찾기','어순이 틀린 문장을 낚아요!',['wrongfind']),
+  R('boss3','고래 대왕','고래 대왕을 낚아요!',['qa','blank','mean','listen','wrongsent','tfqa','qarev'],{mix:true,boss:'whale',goal:8,quizzes:3,review:true})
  ]
 };
+/* 한 단원 40분 안팎이 되도록 판마다 목표 마릿수를 늘린다 */
+const GMUL = {4:1.55, 6:1.3};
+[4,6].forEach(g=>ROUNDS[g].forEach(r=>{ if(!r.bonus) r.goal=Math.round(r.goal*GMUL[g]); else r.fixedTime=90; if(r.boss) r.xb=(r.xb|0)+(g===6?2:1); }));
 const ENDLESS = {4:['listen','pic','picgate','first','mean','spell','fake','sentlisten','order','tf','miss'], 6:['mean','listen','qa','blank','order','trap','wrongsent','qarev','spell','tfqa']};
 const SINGLE = {4:['listen','mean','pic','first','miss','sentlisten','fake'], 6:['mean','listen','qa','blank','trap','wrongsent','qarev','tfqa']};
 
@@ -290,8 +317,8 @@ function checkQ(q){
   const errs=[];
   if(!q || !q.waves || !q.waves.length) return ['빈 문제'];
   q.waves.forEach((w,i)=>{
-    const ok = w.lanes.filter(l=>l.ok).length; if(w.lanes.length!==3) errs.push('칸 수');
-    if(ok!==1) errs.push('정답 수 '+ok);
+    const ok = w.lanes.filter(l=>l.ok).length; if(w.lanes.length!==(q.multi?5:3)) errs.push('칸 수');
+    if(ok!==(q.multi||1)) errs.push('정답 수 '+ok);
     const labs = w.lanes.filter(l=>!l.wall).map(l=>(l.t||'')+'|'+(l.e||'')); if(new Set(labs).size!==labs.length) errs.push('보기 겹침 '+labs.join(','));
     w.lanes.forEach(l=>{ if(!l.wall && !l.t && !l.e) errs.push('빈 보기'); });
   });

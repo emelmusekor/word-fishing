@@ -11,7 +11,7 @@ const star=on=>STAR.replace('CLR',on?'#ffd23f':'#cfd6e6');
 const SND=on=>'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>'+(on?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>')+'</svg>';
 const units=g=>C['g'+g];
 const WXTAG={rain:'비',night:'밤',ice:'얼음',dusk:'노을'};
-const ZONECLR={dawn:'#e8789a',brook:'#2f9ee8',sunset:'#ff8a3d',moonlake:'#33307c',sea:'#2f7fd8',reef:'#1fb8b0',deep:'#223a8a',ice:'#6fb3d8'};
+const ZONECLR={dawn:'#e8789a',brook:'#2f9ee8',sunset:'#ff8a3d',moonlake:'#33307c',sea:'#2f7fd8',reef:'#1fb8b0',deep:'#223a8a',ice:'#6fb3d8',starpond:'#5a3fb0',trench:'#0f2a6a'};
 
 function show(id){
   screens.forEach(s=>$('#'+s).classList.toggle('show',s===id)); G.screen=id;
@@ -148,8 +148,8 @@ WF.onFinish=function(res){
   if(res.newSp.length) h+='<p class="rl2">도감에 새 물고기 '+res.newSp.length+'종!</p>';
   h+='<div class="catchrow" id="catchRow"></div>';
   h+='<div class="rbtns">';
-  if(!res.endless && res.win && ri<15) h+='<button class="big" id="rNext">다음 판</button>';
-  h+='<button class="'+((res.win&&!res.endless&&ri<15)?'pill':'big')+'" id="rAgain">다시 하기</button><button class="pill" id="rList">판 고르기</button>'+(res.catches.length?'<button class="pill" id="rTank2">수족관</button>':'')+'</div>';
+  if(!res.endless && res.win && ri<19) h+='<button class="big" id="rNext">다음 판</button>';
+  h+='<button class="'+((res.win&&!res.endless&&ri<19)?'pill':'big')+'" id="rAgain">다시 하기</button><button class="pill" id="rList">판 고르기</button>'+(res.catches.length?'<button class="pill" id="rTank2">수족관</button>':'')+'</div>';
   el.innerHTML=h; $('#result').classList.add('show');
   const row=$('#catchRow'); res.catches.slice(-10).forEach(ct=>{ const cvs=document.createElement('canvas'); cvs.width=64; cvs.height=40; cvs.className='ci'; const cc=cvs.getContext('2d'); if(ct.big==='boss') A.fishIcon(cc,32,20,56,g,200+Math.floor(ri/4),false,1); else A.fishIcon(cc,32,20,56,g,ct.big?100:ct.sp,ct.gold,1); row.appendChild(cvs); });
   const rn=$('#rNext'); if(rn) rn.onclick=()=>{ $('#result').classList.remove('show'); openGear(g,u,ri+1); };
@@ -200,7 +200,7 @@ function tankInit(){
 }
 function renderDecor(){
   const g=sel.g, own=WF.decorOwn['g'+g], row=$('#decorRow'); row.innerHTML='';
-  A.DECOR.forEach(D=>{ const b=document.createElement('button'); const has=!!own[D.id]; b.className='dcc'+(has?' own':''); b.innerHTML='<canvas width="56" height="56"></canvas><b></b>'; b.querySelector('b').innerHTML = has?(own[D.id]===2?'넣기':'빼기'):'<i class="coin"></i> '+D.cost;
+  A.DECOR.forEach(D=>{ const b=document.createElement('button'); const has=!!own[D.id]; b.className='dcc'+(has?' own':''); b.innerHTML='<canvas width="56" height="56"></canvas><em class="dn"></em><b></b>'; b.querySelector('.dn').textContent=D.n; b.querySelector('b').innerHTML = has?(own[D.id]===2?'넣기':'빼기'):'<i class="coin"></i> '+D.cost;
     const cc=b.querySelector('canvas').getContext('2d'); cc.translate(28,50); A.decor(cc,D.id,0,0,.7,0); cc.setTransform(1,0,0,1,0,0);
     b.onclick=()=>{ if(!has){ if(wal.coins<D.cost) { WF.toast('코인이 모자라요'); return; } wal.coins-=D.cost; own[D.id]=1; WF.saveWallet(); SFX.buy(); } else { own[D.id]= own[D.id]===1?2:1; SFX.tap(); } WF.saveAq(); coinSync(); renderDecor(); };
     row.appendChild(b); });
@@ -235,9 +235,9 @@ function renderBook(){
     const wrap=document.createElement('div'); wrap.className='bgrid';
     const items=[]; for(let i=0;i<9;i++) items.push({key:String(i),sp:i,label:A.SP[g][i].n});
     items.push({key:'gold',sp:0,gold:1,label:'황금 물고기'}); items.push({key:'big',sp:100,label:A.BIGST[g].n});
-    for(let i=0;i<4;i++) items.push({key:'r'+i,sp:200+i,label:A.RARE[g][i].n,rare:1});
+    for(let i=0;i<5;i++) items.push({key:'r'+i,sp:200+i,label:A.RARE[g][i].n,rare:1});
     [0,1,2,3].filter(i=>true).forEach(()=>{});
-    const bosses = g===4?['carp','lord']:['angler','squid']; bosses.forEach(k=>items.push({key:'b'+k,boss:k,label:FE.BOSSES[k].ko}));
+    const bosses = g===4?['carp','lord','turtle']:['angler','squid','whale']; bosses.forEach(k=>items.push({key:'b'+k,boss:k,label:FE.BOSSES[k].ko}));
     const got=items.filter(it=>B[it.key]).length;
     const head=document.createElement('div'); head.className='bhead'; head.textContent=got+' / '+items.length+'종'; bd.appendChild(head);
     items.forEach(it=>{ const d=document.createElement('div'); const o=B[it.key]; d.className='bc'+(o?'':' lock'); const cvs=document.createElement('canvas'); cvs.width=120; cvs.height=70; const cc=cvs.getContext('2d');
@@ -266,7 +266,7 @@ $('#bkBack').onclick=()=>{ SFX.tap(); renderTitle(); show('title'); };
   try{ CL.mount($('#clHost')); CL.ready(function(i){ if(i.grade&&!q.get('g')){ sel.g=i.grade; saveSel(); if(G.screen==='title') renderTitle(); } }); }catch(e){}
   window.__wf={WF,G,sel,openRounds,play,FE,QG};
   const u=+q.get('u'); if(u>=1&&u<=12){ sel.u=u; saveSel(); openRounds(u); }
-  if(q.get('round')!==null && u>=1){ play(sel.g,u,Math.max(0,Math.min(15,+q.get('round')-1))); }
+  if(q.get('round')!==null && u>=1){ play(sel.g,u,Math.max(0,Math.min(19,+q.get('round')-1))); }
   if(q.has('endless')&&u>=1) play(sel.g,u,0,{endless:true,storm:q.has('storm')});
   if(q.has('selftest')) runSelf(sel.g,u>=1?u:1);
   if(q.has('autoall')) runAll(sel.g,u>=1?u:1,q.get('autoall')||'good');
@@ -276,19 +276,19 @@ $('#bkBack').onclick=()=>{ SFX.tap(); renderTitle(); show('title'); };
 /* ---------- 자동 점검 ---------- */
 function runSelf(g,u){
   const out=[], t0=performance.now();
-  for(let ri=0;ri<16;ri++){
+  for(let ri=0;ri<20;ri++){
     const a=WF.sim(g,u,ri,'good'), m=WF.sim(g,u,ri,'mid'), b=WF.sim(g,u,ri,'bad'), c=WF.sim(g,u,ri,'idle');
     out.push({ri:ri+1,id:QG.ROUNDS[g][ri].id,good:a.win?'win':'LOSE',t:+a.t.toFixed(1),mid:m.win?'win':'lose',bad:b.win?'WIN!':'lose',idle:c.win?'WIN!':'lose',idleT:+c.t.toFixed(1)});
   }
   const e=WF.sim(g,u,0,'good',{endless:true}); out.push({endless:e.win,t:+e.t.toFixed(1)});
   window.__st=out; const bad=out.filter(r=>r.good==='LOSE'||r.bad==='WIN!'||r.idle==='WIN!').length;
-  document.title='ST g'+g+'u'+u+' bad='+bad+' mid='+out.filter(r=>r.mid==='win').length+'/16 ms='+Math.round(performance.now()-t0);
+  document.title='ST g'+g+'u'+u+' bad='+bad+' mid='+out.filter(r=>r.mid==='win').length+'/20 ms='+Math.round(performance.now()-t0);
   show('title');
 }
 /* 화면까지 그리며 16판을 차례로 자동 플레이(시험용) */
 function runAll(g,u,mode){
   G.auto=mode; const res=[]; let ri=0; const fast=+q.get('fast')||10;
-  function next(){ if(ri>=16){ document.title='ALL g'+g+'u'+u+' '+mode+' win='+res.filter(r=>r.w).length+'/16 '+res.map(r=>(r.w?'W':'L')+r.s).join('')+(window.__err?' ERR '+window.__err:''); return; }
+  function next(){ if(ri>=20){ document.title='ALL g'+g+'u'+u+' '+mode+' win='+res.filter(r=>r.w).length+'/20 '+res.map(r=>(r.w?'W':'L')+r.s).join('')+(window.__err&&window.__err.length?' ERR '+window.__err.join(';'):''); return; }
     G.endReported=false; G.reported=false; play(g,u,ri,{}); WF.startAutoLoop(fast);
     const iv=setInterval(()=>{ if(G.S&&G.S.over){ clearInterval(iv); res.push({w:G.S.win,s:G.S.reason[0]}); ri++; setTimeout(next,80); } else if(/^ERR/.test(document.title)){ clearInterval(iv); window.__err=document.title; res.push({w:false,s:'E'}); ri++; setTimeout(next,80); } },60); }
   next();
