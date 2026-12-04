@@ -108,7 +108,7 @@ function fish(c,f,g,t,font,S){
   c.save(); c.globalAlpha=a; c.translate(f.x,f.y);
   let ang=0, sc=1, shake=0;
   if(f.state==='hooked'){ const F=S.hook.fight; if(F){ shake= F.ph==='thrash'?1:F.ph==='warn'?.5:.15; } ang=sin(t*22)*.06*shake*2; c.translate(sin(t*30)*5*shake,0); }
-  if(f.state==='lift'){ const k=clamp(f.t/.8,0,1); c.translate((S.rodX+90-f.x)*k,(S.wy-40-f.y)*k-110*sin(k*Math.PI)); if(!f.junk){ const z=1+.15*sin(k*Math.PI); c.scale(z,z); } c.globalAlpha=a*(1-Math.max(0,k-.7)/.3); }
+  if(f.state==='lift'){ const k=clamp(f.t/.8,0,1); c.translate((S.rodX+60-f.x)*k,(S.wy+10-f.y)*k-45*sin(k*Math.PI)); { const z=(1+(f.junk?0:.12)*sin(k*Math.PI))*(1-.45*k); c.translate(f.x,f.y); c.scale(z,z); c.translate(-f.x,-f.y); } c.globalAlpha=a*(1-Math.max(0,k-.7)/.3); }
   if(f.state==='away'||f.state==='leave'){ ang=f.dir*.18; }
   c.rotate(ang);
   if(f.type==='boot'){ boot(c,f.w); c.restore(); return; }

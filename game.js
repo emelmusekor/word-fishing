@@ -99,7 +99,10 @@ let FX=[];
 function splash(x,y,n,col){ for(let i=0;i<n;i++) FX.push({k:'d',x,y,vx:(Math.random()-.5)*160,vy:-60-Math.random()*160,t:0,l:.7,c:col||'#fff'}); }
 let SHK={a:0,until:0,dur:1};
 function shake(a,sec){ SHK={a:a,until:performance.now()+sec*1000,dur:sec*1000}; }
-function pop(x,y,txt,col,big){ FX.push({k:'t',x,y,t:0,l:1.1,txt,c:col||'#fff',big}); }
+function pop(x,y,txt,col,big){
+  /* 위쪽 단추줄·문제 칸 뒤로 숨지 않게 안전 높이(190)로 내리고, 가까운 글자가 있으면 아래로 쌓는다 */
+  y=Math.max(y,190); let n=0; FX.forEach(p=>{ if(p.k==='t' && p.t<.8 && Math.abs(p.x-x)<150 && Math.abs(p.y-y-n*30)<26) n++; });
+  FX.push({k:'t',x:Math.max(90,Math.min(x,(G.S?G.S.W:1000)-90)),y:y+n*30,t:0,l:1.1,txt,c:col||'#fff',big}); }
 
 /* ---------- 판 시작 ---------- */
 function startRound(g,u,ri,opts){
