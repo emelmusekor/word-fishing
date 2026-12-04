@@ -122,10 +122,10 @@ body.g6 .sayb{color:#04203a}
 #quizT.show{display:block}
 #hint{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-weight:800;font-size:18px;border-radius:999px;padding:8px 18px;display:none;z-index:6;max-width:94%;text-align:center}
 #hint.show{display:block}
-#banner{position:absolute;left:0;right:0;top:46%;text-align:center;pointer-events:none;opacity:0;transform:scale(.8)}
+#banner{position:absolute;left:0;right:0;top:150px;text-align:center;pointer-events:none;opacity:0;transform:scale(.8)}
 #banner.show{animation:bn 2s forwards}
-#banner .b1{font-size:clamp(34px,7vw,56px);font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.5)}
-#banner .b2{font-size:clamp(18px,3.4vw,26px);font-weight:800;color:#fff7c4;text-shadow:0 2px 6px #000;margin-top:4px}
+#banner .b1{font-size:clamp(24px,5vw,38px);font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.5)}
+#banner .b2{font-size:clamp(15px,2.6vw,20px);font-weight:800;color:#fff7c4;text-shadow:0 2px 6px #000;margin-top:4px}
 @keyframes bn{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.05)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #toast{position:absolute;left:50%;top:150px;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-weight:800;border-radius:999px;padding:8px 18px;font-size:17px;opacity:0;pointer-events:none;white-space:nowrap;max-width:94%}
 #toast.show{animation:ts 1.8s forwards}

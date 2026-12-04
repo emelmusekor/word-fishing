@@ -5,7 +5,7 @@ const QG = root.QG;
 const rnd = Math.random;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const shuffle = QG.shuffle, pick = QG.pick;
-const BANDS = [.16,.46,.74];
+const BANDS = [.2,.47,.74];
 const RODS = [ {n:'대나무 낚싯대', reel:.80, str:1.0, cost:0}, {n:'유리 낚싯대', reel:.92, str:.9, cost:60}, {n:'탄소 낚싯대', reel:1.06, str:.8, cost:140}, {n:'황금 낚싯대', reel:1.22, str:.7, cost:260} ];
 const BOSSES = { carp:{ko:'심술쟁이 잉어', sp:'boss4a'}, lord:{ko:'호수의 주인', sp:'boss4b'}, turtle:{ko:'큰 거북 대왕', sp:'boss4c'}, whale:{ko:'고래 대왕', sp:'boss6c'}, angler:{ko:'심해 아귀', sp:'boss6a'}, squid:{ko:'북극 대왕오징어', sp:'boss6b'} };
 const NSPEC = {4:9, 6:9};
@@ -37,7 +37,7 @@ function newRound(g,u,ri,o){
     pend:0, waveReady:false, idle:0, quiz:null, nextBoot:18+rnd()*12, nextChest:spec.bonus?5:28+rnd()*14, nextBig: 9+rnd()*8, bigFish:null, assist:o.assist|0,
     wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
   };
-  S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:spec.goal)-12)*(g===4?.5:.9)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
+  S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:spec.goal)-12)*(g===4?.5:.65)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
   S.baits = S.baitMax; S.idleLim = S.baitMax>=9 ? 5.5 : Math.min(5.5, 27.5/S.baitMax); S.thiefN = S.baitMax>=9 ? 2 : 1;
   S.bite = 14 + (gear.float|0)*8 + (S.bait==='glow'?14:0);
   const tpq = spec.tpq || (g===4?15:13);
@@ -89,6 +89,7 @@ function spawnWave(S){
   if(fs.length>3){ const ys=shuffle([.12,.31,.5,.69,.88]); fs.forEach((f,i)=>{ f.y0=S.wy+(S.by-S.wy)*ys[i]; f.y=f.y0; }); }
   // 가로 자리를 고르게 흩어 놓기
   const slots=lanes.length>3?shuffle([.14,.32,.5,.68,.86]):shuffle([.2,.5,.8]); fs.forEach((f,i)=>{ f.x = clamp(S.W*slots[i]+ (rnd()-.5)*S.W*.12, f.w/2+12, S.W-f.w/2-12); S.fish.push(f); });
+  if(S.lan && !S.lanDemo){ S.lanDemo=1; const d=fs[0]; S.light={x:d.x,y:d.y,on:true}; }
   S.waveReady=true; S.idle=-(S.g===6?1.8:1.2); S.waveT=0; S.mLeft=q.multi||1;
   emit(S,'wave',{q:q,wi:S.wi});
 }

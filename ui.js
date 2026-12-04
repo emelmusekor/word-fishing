@@ -85,7 +85,7 @@ function openRounds(u){
     }
   });
   const ex=document.createElement('div'); ex.className='zr ex'; const done=WF.unitDone(g,u);
-  const endBtn=(name,best,storm)=>{ const b=document.createElement('button'); b.className='rc ex'+(done?'':' lock'); b.innerHTML='<b></b><small></small>'; b.children[0].textContent=name; b.children[1].textContent=done?(best?'기록 '+best+'마리':'아직 도전 전'):'16판을 모두 깨면 열려요'; if(done) b.onclick=()=>{ SFX.tap(); openGear(g,u,0,{endless:true,storm}); }; else b.disabled=true; return b; };
+  const endBtn=(name,best,storm)=>{ const b=document.createElement('button'); b.className='rc ex'+(done?'':' lock'); b.innerHTML='<b></b><small></small>'; b.children[0].textContent=name; b.children[1].textContent=done?(best?'기록 '+best+'마리':'아직 도전 전'):QG.ROUNDS[g].length+'판을 모두 깨면 열려요'; if(done) b.onclick=()=>{ SFX.tap(); openGear(g,u,0,{endless:true,storm}); }; else b.disabled=true; return b; };
   ex.appendChild(endBtn('끝없는 낚시',P.endless,false)); ex.appendChild(endBtn('폭풍 낚시',P.storm,true)); grid.appendChild(ex);
   show('rounds');
 }
@@ -94,7 +94,8 @@ WF.openRounds=openRounds;
 /* ---------- 채비(미끼·낚싯대 고르기) ---------- */
 let gearCtx=null;
 function openGear(g,u,ri,o){
-  o=o||{}; gearCtx={g,u,ri,o,bait:'worm'};
+  o=o||{}; if(G.screen!=='rounds' && !(o.endless===undefined && false)) openRounds(u);
+  gearCtx={g,u,ri,o,bait:'worm'};
   const spec = o.endless ? {name:o.storm?'폭풍 낚시':'끝없는 낚시',hint:'미끼가 다 없어질 때까지!'} : QG.ROUNDS[g][ri];
   $('#gName').textContent=spec.name; $('#gHint').textContent=spec.hint;
   const lastB=store.get('bait','worm'); gearCtx.bait = (lastB!=='worm' && wal.baits[lastB]>0) ? lastB : 'worm';
@@ -125,7 +126,7 @@ $('#bTank').onclick=()=>{ SFX.tap(); openTank('title'); }; $('#bShop').onclick=(
 
 function play(g,u,ri,opts){
   sel.g=g; sel.u=u; saveSel(); G.reported=false; G.endReported=false; $('#result').classList.remove('show'); $('#pauseBox').classList.remove('show'); $('#gear').classList.remove('show');
-  show('game'); WF.startRound(g,u,ri,opts||{}); G.lastPlay={g,u,ri,opts:opts||{}}; if(G.auto) WF.startAutoLoop(+q.get('fast')||1);
+  show('game'); WF.startRound(g,u,ri,opts||{}); if(q.get('tgoal')&&G.S&&!G.S.endless) G.S.goal=+q.get('tgoal'); G.lastPlay={g,u,ri,opts:opts||{}}; if(G.auto) WF.startAutoLoop(+q.get('fast')||1);
 }
 WF.play=play;
 
@@ -269,6 +270,7 @@ $('#bkBack').onclick=()=>{ SFX.tap(); renderTitle(); show('title'); };
   if(q.get('round')!==null && u>=1){ play(sel.g,u,Math.max(0,Math.min(19,+q.get('round')-1))); }
   if(q.has('endless')&&u>=1) play(sel.g,u,0,{endless:true,storm:q.has('storm')});
   if(q.has('selftest')) runSelf(sel.g,u>=1?u:1);
+  if(q.has('autoflow')) runFlow(sel.g,u>=1?u:1,+q.get('autoflow')||5,q.get('bot')||'good');
   if(q.has('autoall')) runAll(sel.g,u>=1?u:1,q.get('autoall')||'good');
   if(q.has('tank')) openTank('title'); if(q.has('shop')) openShop('title'); if(q.has('book')) openBook('title');
 })();
@@ -284,6 +286,17 @@ function runSelf(g,u){
   window.__st=out; const bad=out.filter(r=>r.good==='LOSE'||r.bad==='WIN!'||r.idle==='WIN!').length;
   document.title='ST g'+g+'u'+u+' bad='+bad+' mid='+out.filter(r=>r.mid==='win').length+'/20 ms='+Math.round(performance.now()-t0);
   show('title');
+}
+/* 입력만 자동(봇), 화면 흐름은 직접 플레이와 같은 경로(결과 창 → 다음 판 → 채비 창 → 시작)로 n판 연속(시험용) */
+function runFlow(g,u,n,bot){
+  wal.coins=Math.max(wal.coins,40); WF.saveWallet(); G.inBot=bot; const log=[]; let ri=0;
+  play(g,u,0,{}); log.push('start');
+  const iv=setInterval(()=>{
+    if(/^ERR/.test(document.title)||(window.__err&&window.__err.length)){ clearInterval(iv); document.title='FLOW ERR '+(window.__err||[]).join(';')+' '+document.title; return; }
+    if(G.S&&G.S.over&&$('#result').classList.contains('show')&&!G.flowBusy){ G.flowBusy=true; log.push((G.S.win?'W':'L')+(G.screen));
+      if(ri>=n-1){ clearInterval(iv); document.title='FLOW ok g'+g+'u'+u+' n='+n+' '+log.join(',')+' scr='+screens.filter(x=>$('#'+x).classList.contains('show')).join('+'); return; }
+      setTimeout(()=>{ const nb=$('#rNext'); (nb||$('#rAgain')).click(); setTimeout(()=>{ const on=$('#gear').classList.contains('show'); log.push(on?'gear':'nogear:'+G.screen); if(on) $('#gGo').click(); ri++; G.flowBusy=false; },400); },400); }
+  },200);
 }
 /* 화면까지 그리며 16판을 차례로 자동 플레이(시험용) */
 function runAll(g,u,mode){

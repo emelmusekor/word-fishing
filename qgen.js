@@ -263,7 +263,7 @@ const ROUNDS = {
   R('speed','반딧불 스피드','빠르게 낚아요!',['listen','pic','picgate','first','mean','tf'],{mix:true,sp:1.35,goal:14,tpq:9,wx:'night'}),
   R('boss2','호수의 주인','호수의 주인을 낚아요!',['spell','order','fake','miss','listen','pic'],{mix:true,boss:'lord',goal:8,quizzes:3}),
   R('school','그물로 무리 낚기','같은 뜻 무리를 한꺼번에!',['school'],{xb:2}),
-  R('lantern','밤낚시 등불','등불 안에서 글자가 보여요!',['mean','pic','listen'],{mix:true,lan:true,wx:'night'}),
+  R('lantern','밤낚시 등불','불빛 안의 글자만 보여요!',['mean','pic','listen'],{mix:true,lan:true,wx:'night'}),
   R('fakehunt','틀린 철자 찾기','틀린 철자를 낚아요!',['fakehunt']),
   R('boss3','큰 거북 대왕','대왕을 낚아요!',['listen','pic','mean','picgate','first','miss'],{mix:true,boss:'turtle',goal:8,quizzes:3,review:true})
  ],
@@ -285,7 +285,7 @@ const ROUNDS = {
   R('speed','번개 스피드','번개처럼 낚아요!',['qa','blank','mean','listen','trap','tfqa'],{mix:true,sp:1.3,goal:14,tpq:8.5,review:true,ice:true,wx:'ice'}),
   R('boss2','북극 대왕오징어','대왕오징어를 낚아요!',['qa','blank','order','wrongsent','trap','qarev'],{mix:true,boss:'squid',goal:8,quizzes:3,wx:'ice'}),
   R('dialog','대화 차례 낚기','질문 다음에 대답!',['dialog'],{goal:16}),
-  R('sonar','소나 낚시','소리가 닿는 곳만 보여요!',['qa','blank','mean'],{mix:true,lan:true,wx:'night'}),
+  R('sonar','소나 낚시','눌러서 글자를 확인해요!',['qa','blank','mean'],{mix:true,lan:true,wx:'night'}),
   R('wrongfind','어색한 문장 찾기','어순이 틀린 문장을 낚아요!',['wrongfind']),
   R('boss3','고래 대왕','고래 대왕을 낚아요!',['qa','blank','mean','listen','wrongsent','tfqa','qarev'],{mix:true,boss:'whale',goal:8,quizzes:3,review:true})
  ]

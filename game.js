@@ -108,7 +108,7 @@ function startRound(g,u,ri,opts){
   const bait = (opts.bait&&opts.bait!=='worm'&&(G.auto||wal.baits[opts.bait]>0)) ? opts.bait : 'worm';
   if(bait!=='worm' && !G.auto && !G.sim){ wal.baits[bait]--; saveWal(); }
   const sel = wal.rods[wal.rodSel] ? wal.rodSel : 0, rd=ROD[sel];
-  const S = FE.newRound(g,u,ri,{auto:G.auto, endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
+  const S = FE.newRound(g,u,ri,{auto:G.auto||G.inBot||null, endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
   S.rod={n:rd.n,reel:rd.reel,str:rd.str};
   S.zone=zoneOf(g,ri,G.storm); S.onGear=bait; S.on=onEv;
   if(G.endless && G.storm){ S.wx='rain'; S.spd0*=1.25; S.spd=S.spd0; }
@@ -120,6 +120,7 @@ function startRound(g,u,ri,opts){
   let h2 = spec.hint;
   if(!G.endless && G.auto===null && !store.get('tut2',0)){ store.set('tut2',1); h2='물고기를 눌러 줄을 던져요!'; G.tutHint=true; }
   if(G.endless) banner(G.storm?'폭풍 낚시':'끝없는 낚시','미끼가 다 없어질 때까지!'); else banner(spec.name,h2,2300);
+  if(S.lan && !G.auto){ G.hint='화면을 눌러 불빛을 옮겨요 · 글자가 보이면 눌러서 낚아요'; G.hintT=6; }
   if(!G.sim) refreshPrompt();
 }
 WF.startRound=startRound;
@@ -286,8 +287,6 @@ function draw(){
   // 꾸미기 배경 (수족관 장식 일부)
   // 물고기
   if(S.gull>0 && G.tip){ gullDraw(c,S,G.tip,S.gull,tt); }
-  const fs=S.fish.slice().sort((a,b)=>a.y-b.y);
-  fs.forEach(f=>{ A.fish(c,f,S.g,tt,S.font,S); });
   // 얼음/부두/배
   if(S.ice) A.iceSheet(c,S,tt); else if(S.g===4) A.pier(c,S,tt); else A.boat(c,S,tt);
   // 낚시꾼
@@ -295,6 +294,8 @@ function draw(){
   const foot = S.ice ? {x:S.W*.1,y:S.wy-24} : S.g===4 ? {x:S.W*.1,y:S.wy-20} : {x:S.W*.1,y:S.wy-30};
   if(S.g===4) A.raccoon(c,foot.x,foot.y,tt,pull); else A.explorer(c,foot.x,foot.y,tt,pull);
   const tip=A.rod(c,foot.x+28,foot.y-44,H.st==='fight',pull); G.tip=tip;
+  const fs=S.fish.slice().sort((a,b)=>a.y-b.y);
+  fs.forEach(f=>{ A.fish(c,f,S.g,tt,S.font,S); });
   // 줄과 찌
   drawLine(c,S,tip,tt);
   // 갈매기
@@ -336,10 +337,11 @@ function gullDraw(c,S,tip,k,t){ const x=S.W*.85+(tip.x+40-S.W*.85)*k, y=S.wy*.25
 
 /* ---------- 반복 ---------- */
 let last=performance.now();
+const TSCALE=+new URLSearchParams(location.search).get('speed')||1;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
   const S=G.S;
-  if(S && G.screen==='game' && !G.auto){ if(!G.paused && !S.over){ FE.update(S,dt); } }
+  if(S && G.screen==='game' && !G.auto){ if(!G.paused && !S.over){ for(let k=0;k<TSCALE;k++) FE.update(S,dt); } }
   if(S && G.screen==='game'){ draw(); updateHud(); }
   requestAnimationFrame(frame);
 }
