@@ -183,3 +183,5 @@ body.g4 .sc{background:#fff}
 #toast{top:222px}
 @media (max-width:640px){#toast{top:214px}}
 @media (max-width:640px){ #goal{gap:2px} #goal .pip{width:8px;height:8px;border-width:1.5px} .uc{min-height:96px} .uc b{font-size:14px} }
+
+#pick{z-index:15}.pickCard{background:#fff;border-radius:22px;padding:14px 16px 16px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}.pickCard h2{margin:0 0 10px;font-size:1.3rem}#pickBox{display:flex;gap:10px}.pk{display:flex;flex-direction:column;align-items:center;gap:2px;width:min(28vw,150px);min-height:120px;padding:10px 6px;border:3px solid #ffd23f;border-radius:18px;background:#fffbea;font:inherit;cursor:pointer}.pk .pe{font-size:2.2rem;line-height:1.1}.pk b{font-size:1.05rem}.pk small{opacity:.7}.pk:active{transform:scale(.96)}

@@ -35,7 +35,7 @@ function newRound(g,u,ri,o){
     fish:[], hook:{st:'ready',x:0,y:0,tx:0,ty:0,t:0,dur:0,rest:0,f:null,fight:null}, q:null, wi:0, built:[], qst:{i:0,last:''}, ctx:QG.ctxFor(g,u,!!spec.review),
     got:0, goal:spec.goal, coins:0, combo:0, bestCombo:0, lost:0, redo:[], redoLeft:0, redoDone:0, redoMade:0, mast:{}, firstTry:0, catches:[], stats:{casts:0,wrong:0,snaps:0,escape:0,thief:0,boots:0,chests:0,big:0,golds:0},
     pend:0, waveReady:false, idle:0, quiz:null, nextBoot:18+rnd()*12, nextChest:spec.bonus?5:28+rnd()*14, nextBig: 9+rnd()*8, bigFish:null, assist:o.assist|0,
-    wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
+    wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, pickOn:!o.auto||!!o.pick, pickDone:false, pick:null, goldLeft:0, goldW:false, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
   };
   S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:spec.goal)-12)*(g===4?.5:.65)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
   S.baits = S.baitMax; S.idleLim = S.baitMax>=9 ? 5.5 : Math.min(5.5, 27.5/S.baitMax); S.thiefN = S.baitMax>=9 ? 2 : 1;
@@ -79,11 +79,11 @@ function mkFish(S, o){
   return f;
 }
 function spawnWave(S){
-  const q=S.q, w=q.waves[S.wi]; S.waveId++;
+  const q=S.q, w=q.waves[S.wi]; S.waveId++; S.goldW = S.goldLeft>0; if(S.goldW) S.goldLeft--;
   const lanes=w.lanes.filter(l=>!l.wall), b3=shuffle([0,1,2]), bands=lanes.map((_,i)=>b3[i%3]);
   const xs=[], fs=[];
   lanes.forEach((l,i)=>{
-    const f=mkFish(S,{text:l.t||l.e||'', emo:!l.t&&!!l.e, ok:!!l.ok, band:bands[i], wave:S.waveId, gold: S.goldAll || rnd()<.11});
+    const f=mkFish(S,{text:l.t||l.e||'', emo:!l.t&&!!l.e, ok:!!l.ok, band:bands[i], wave:S.waveId, gold: S.goldAll || S.goldW || rnd()<.11});
     fs.push(f);
   });
   if(fs.length>3){ const ys=shuffle([.12,.31,.5,.69,.88]); fs.forEach((f,i)=>{ f.y0=S.wy+(S.by-S.wy)*ys[i]; f.y=f.y0; }); }
@@ -185,7 +185,19 @@ function landed(S){
 }
 function afterCatchMulti(S){ if(S.endless) return; if(S.got>=S.goal && S.phase==='play'){ /* 목표 도달해도 이 문제는 마저 */ } }
 function redoCorrect(S){ /* 다시 도전에서 정답 — landed 에서 처리 */ }
+function openPick(S){
+  const o=[{id:'time',e:'⏱',t:'시간 더!',d:'+15초'}];
+  if(S.baits<S.baitMax) o.push({id:'bait',e:'🪱',t:'미끼 채우기',d:'+2개'}); else o.push({id:'coin',e:'🪙',t:'코인 듬뿍',d:'+10'});
+  o.push({id:'gold',e:'✨',t:'황금 물고기',d:'4번 · 코인 5배'});
+  S.pick={opts:o,left:8}; S.pickDone=true; emit(S,'pick',{opts:o});
+}
+function pickChoose(S,i){
+  const P=S.pick; if(!P) return false; const o=P.opts[i]; if(!o) return false; S.pick=null;
+  if(o.id==='time') S.timeLeft+=15; else if(o.id==='bait') S.baits=Math.min(S.baitMax,S.baits+2); else if(o.id==='coin') S.coins+=10; else S.goldLeft=4;
+  emit(S,'picked',{o:o}); return true;
+}
 function afterCatch(S){
+  if(!S.endless && !S.spec.bonus && S.pickOn && !S.pickDone && S.phase==='play' && S.got>=Math.ceil(S.goal/2) && S.got<S.goal-2 && S.hook.st!=='fight'){ openPick(S); }
   if(S.endless){ S.spd = Math.min(1.8, S.spd0*(1+Math.floor(S.got/6)*.05)); }
   if(!S.endless && S.got>=S.goal && S.phase==='play' && !S.q){
     if(S.redo.length){ S.phase='redo'; S.redoMode=true; S.redoList=S.redo.slice(); S.redoMade=S.redoList.length; S.timeLeft+=10*S.redoList.length; emit(S,'phase',{p:'redo'}); }
@@ -242,6 +254,7 @@ function answer(S,i){
 /* ---------- 한 걸음 ---------- */
 function update(S,dt){
   if(S.over||S.paused) return;
+  if(S.pick){ S.pick.left-=dt; if(S.bot) pickChoose(S,Math.floor(rnd()*S.pick.opts.length)); else if(S.pick.left<=0) pickChoose(S,0); return; }
   S.t+=dt;
   if(S.bot) botStep(S,dt);
   // 시간
@@ -372,7 +385,7 @@ function botStep(S,dt){
   cast(S,x,y); B.wait=.5+rr(0,.4);
 }
 
-const FE = {RODS, BOSSES, layout, newRound, setGeo, cast, reel, answer, update, bandY, finish, NSPEC, _x:{startBoss,spawnBig,openQuiz,bite}};
+const FE = {pickChoose, RODS, BOSSES, layout, newRound, setGeo, cast, reel, answer, update, bandY, finish, NSPEC, _x:{startBoss,spawnBig,openQuiz,bite}};
 root.FE = FE;
 if(typeof module!=='undefined') module.exports = FE;
 })(typeof window!=='undefined' ? window : globalThis);

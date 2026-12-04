@@ -108,7 +108,7 @@ function startRound(g,u,ri,opts){
   const bait = (opts.bait&&opts.bait!=='worm'&&(G.auto||wal.baits[opts.bait]>0)) ? opts.bait : 'worm';
   if(bait!=='worm' && !G.auto && !G.sim){ wal.baits[bait]--; saveWal(); }
   const sel = wal.rods[wal.rodSel] ? wal.rodSel : 0, rd=ROD[sel];
-  const S = FE.newRound(g,u,ri,{auto:G.auto||G.inBot||null, endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
+  const S = FE.newRound(g,u,ri,{auto:G.auto||G.inBot||null, pick:/[?&]pick/.test(location.search), endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
   S.rod={n:rd.n,reel:rd.reel,str:rd.str};
   S.zone=zoneOf(g,ri,G.storm); S.onGear=bait; S.on=onEv;
   if(G.endless && G.storm){ S.wx='rain'; S.spd0*=1.25; S.spd=S.spd0; }
@@ -130,6 +130,8 @@ function onEv(k,o){
   const S=G.S; if(!S) return;
   if(k==='wave'){ G.lastQ=o.q; refreshPrompt(); if(o.q.say && (o.wi===0 || o.q.kind==='spell')) { if(o.wi===0) say(o.q.say); } }
   else if(k==='cast'){ SFX.cast(); }
+  else if(k==='pick'){ showPick(o.opts); }
+  else if(k==='picked'){ hidePick(); SFX.buy&&SFX.buy(); toast(o.o.t+' '+o.o.d); G.shownBaits=-1; }
   else if(k==='aimmiss'){ toast('물고기를 눌러요'); }
   else if(k==='bite'){ SFX.bite(); splash(o.f.x,o.f.y,10); if(o.f.type==='opt' && o.f.ok && !G.tutDone){ G.tutDone=true; } }
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
@@ -212,6 +214,7 @@ document.addEventListener('keydown',e=>{
   const S=G.S; if(!S||G.screen!=='game'||G.over||G.auto) return;
   const sp=S.W*.03;
   if(e.key==='Escape'){ WF.pause(!G.paused); return; }
+  if(S.pick){ if(/^[1-3]$/.test(e.key)) FE.pickChoose(S,+e.key-1); return; }
   if(G.paused||S.quiz){ if(S.quiz && /^[1-3]$/.test(e.key)){ FE.answer(S,+e.key-1); } return; }
   if(e.key==='ArrowLeft'){ G.aim.x=clamp(G.aim.x-sp,10,S.W-10); G.kb=true; G.aim.on=true; e.preventDefault(); }
   else if(e.key==='ArrowRight'){ G.aim.x=clamp(G.aim.x+sp,10,S.W-10); G.kb=true; G.aim.on=true; e.preventDefault(); }
@@ -253,6 +256,9 @@ function showQuiz(){
   Z.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='qopt'; b.textContent=o.t||o.e||''; b.onclick=()=>{ FE.answer(S,i); }; box.appendChild(b); });
   box.classList.add('show'); $('#quizT').classList.add('show');
 }
+let pickT=0;
+function showPick(opts){ const el=$('#pick'), bx=$('#pickBox'); bx.innerHTML=''; opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='pk'; b.innerHTML='<span class="pe"></span><b></b><small></small>'; b.children[0].textContent=o.e; b.children[1].textContent=o.t; b.children[2].textContent=o.d; b.onclick=()=>{ if(G.S&&G.S.pick) FE.pickChoose(G.S,i); }; bx.appendChild(b); }); el.classList.add('show'); try{ SFX.tap(); }catch(e){} }
+function hidePick(){ $('#pick').classList.remove('show'); }
 function hideQuiz(){ $('#quiz').classList.remove('show'); $('#quizT').classList.remove('show'); refreshPrompt(); }
 function reelUi(on){ $('#reel').classList.toggle('show',!!on); }
 function updateHud(){
