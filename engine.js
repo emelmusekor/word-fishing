@@ -38,7 +38,7 @@ function newRound(g,u,ri,o){
     wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0
   };
   S.baitMax = 6 + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
-  S.baits = S.baitMax; S.idleLim = Math.min(5.5, 28/S.baitMax);
+  S.baits = S.baitMax; S.idleLim = Math.min(5.5, 27.5/S.baitMax);
   S.bite = 14 + (gear.float|0)*8 + (S.bait==='glow'?14:0);
   const tpq = spec.tpq || (g===4?15:13);
   S.timeMax = endless ? 0 : (spec.fixedTime || (spec.goal*tpq+22)); if(S.assist>=1 && !spec.fixedTime) S.timeMax*=1.2;
@@ -56,7 +56,7 @@ function emit(S,k,o){ if(S.on) try{ S.on(k,o||{}); }catch(e){} }
 
 function setGeo(S,W,H){
   const ow=S.W, oh=S.H, owy=S.wy, oby=S.by;
-  S.W=W; S.H=H; S.wy=Math.max(150, H*(W<800?.28:.27)); S.by=H-24; S.font = (S.g===4?34:30)*(W<800?.88:1);
+  S.W=W; S.H=H; S.wy=Math.max(150, H*(W<800?.33:.27)); S.by=H-24; S.font = (S.g===4?34:30)*(W<800?.88:1);
   S.rodX=S.rodTX=W*.13;
   if(S.fish){ S.fish.forEach(f=>{ f.x*=W/ow; const b=(f.y0-owy)/(oby-owy); f.y0=S.wy+b*(S.by-S.wy); f.y=f.y0; }); }
   const H0=S.hook; if(H0){ H0.x*=W/ow; H0.tx*=W/ow; H0.y = S.wy+(H0.y-owy)/(oby-owy)*(S.by-S.wy); H0.ty = S.wy+(H0.ty-owy)/(oby-owy)*(S.by-S.wy); }

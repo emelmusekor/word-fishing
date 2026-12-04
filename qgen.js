@@ -58,6 +58,7 @@ const CLS = {}; [
 ].forEach((l,i)=>l.split(' ').forEach(w=>{ (CLS[w]||(CLS[w]=[])).push(i); }));
 const sameCls = (a,b) => { const x=CLS[a], y=CLS[b]; return !!(x&&y&&x.some(k=>y.indexOf(k)>=0)); };
 const fitsAlso = (g,a,b) => { const A=ctxOf(g)[a], B=ctxOf(g)[b]; if(!A||!B) return false; for(const k of A) if(B.has(k)) return true; return false; };
+const isCap = t => /^[A-Z]/.test(t);
 const capFirst = s => s.charAt(0).toUpperCase()+s.slice(1);
 const endP = s => (/[.?!]$/.exec(s)||[''])[0];
 
@@ -77,14 +78,20 @@ function sents(c, filt){
 function qas(c){
   const r=[]; c.us.forEach(n=>units(c.g)[n-1].qa.forEach(x=>{ const o=Object.assign({u:n},x); o._k=x.q+'|'+x.a; r.push(o); })); return r;
 }
-function distWords(c, w, n, need){
-  const ok = x => !wconf(x,w) && (!need || need(x));
+function distWords0(c, w, n, need, same){
+  const ok = x => !wconf(x,w) && (!need || need(x)) && (!same || isCap(x.en)===isCap(w.en));
   const sets = [wpool(c.g,c.us), wpool(c.g,ALLU)];
   for(const pool of sets){
     const out=[];
     for(const x of shuffle(pool)){ if(ok(x) && out.every(y=>!wconf(x,y))) out.push(x); if(out.length===n) return out; }
   }
   return null;
+}
+/* 대문자로 시작하는 낱말(요일 등)이 오답과 달라서 답이 새지 않게, 같은 모양의 오답을 먼저 쓴다 */
+function distWords(c, w, n, need){
+  const a=distWords0(c,w,n,need,true); if(a) return a;
+  const b=distWords0(c,w,n,need,false); if(!b) return null;
+  return b.map(x=>Object.assign({},x,{en: isCap(w.en) ? x.en.charAt(0).toUpperCase()+x.en.slice(1) : x.en.charAt(0).toLowerCase()+x.en.slice(1)}));
 }
 const lane3 = (cor, d1, d2) => shuffle([Object.assign({ok:true},cor), Object.assign({ok:false},d1), Object.assign({ok:false},d2)]);
 const hasEmo = w => !!w.emoji;
@@ -164,9 +171,10 @@ G.order = c => { const lo=2, hi = c.g===6?8:4; let s=takeFrom(c,'ord',sents(c,x=
   const tk=tokensOf(s), dt=tk.map(disp), p=endP(s.en), others=[];
   units(c.g).forEach(u=>u.sentences.forEach(x=>tokensOf(x).forEach(t=>others.push(disp(t)))));
   const waves=dt.map((t,i)=>{
-    const rem = shuffle(dt.slice(i+1).filter(x=>x!==t)), pool = shuffle(others.filter(x=>x!==t)), dis=[];
+    const rem = shuffle(dt.slice(i+1).filter(x=>x!==t && isCap(x)===isCap(t))), pool = shuffle(others.filter(x=>x!==t && isCap(x)===isCap(t))), dis=[];
     if(rem.length && Math.random()<.6) dis.push(rem[0]);
     for(const x of pool){ if(dis.length>=2) break; if(dis.indexOf(x)<0) dis.push(x); }
+    if(dis.length<2) for(const x of shuffle(others.filter(y=>y!==t))){ if(dis.length>=2) break; const z=capFirst(x); if(z!==t && dis.indexOf(z)<0) dis.push(z); }
     return {lanes:lane3({t:t},{t:dis[0]},{t:dis[1]})};
   });
   return Q({kind:'order', key:'s:'+s.en, unit:s.u, say:s.en, head:{sub:s.ko}, pieces:dt, join:' ', done:s.en, endp:p, waves}); };
@@ -175,11 +183,12 @@ G.blank = c => { const s=takeFrom(c,'bl',sents(c,x=>tokensOf(x).length>=3)); if(
   const tk=tokensOf(s), dt=tk.map(disp), idx=[]; dt.forEach((t,i)=>{ if(t.length>=3 && !/^i'/.test(t)) idx.push(i); }); if(!idx.length) return null;
   const i=pick(idx), cor=dt[i], all=[]; units(c.g).forEach(u=>u.sentences.forEach(x=>{ tokensOf(x).forEach(t=>all.push(disp(t))); }));
   const exist = new Set(units(c.g).reduce((a,u)=>a.concat(u.sentences.map(x=>norm(x.en))),[]));
-  const dis=[]; for(const x of shuffle(all)){ if(x===cor || dis.indexOf(x)>=0 || x.length<2 || fitsAlso(c.g,cor,x) || sameCls(cor,x)) continue;
+  const dis=[]; for(const x of shuffle(all)){ if(x===cor || dis.indexOf(x)>=0 || x.length<2 || fitsAlso(c.g,cor,x) || sameCls(cor,x) || (i>0 && isCap(x)!==isCap(cor))) continue;
     const t2=dt.slice(); t2[i]=x; if(exist.has(norm(sentFromTokens(t2,''))) || dt.indexOf(x)>=0) continue; dis.push(x); if(dis.length===2) break; }
   if(dis.length<2) return null;
   const shown = tk.map((t,k)=> k===i ? '____'+endP(t) : t).join(' ');
-  return Q({kind:'blank', key:'s:'+s.en, unit:s.u, head:{big:shown, sub:s.ko}, waves:[{lanes:lane3({t:cor},{t:dis[0]},{t:dis[1]})}]}); };
+  const cp = i===0 ? capFirst : (x=>x);
+  return Q({kind:'blank', key:'s:'+s.en, unit:s.u, head:{big:shown, sub:s.ko}, waves:[{lanes:lane3({t:cp(cor)},{t:cp(dis[0])},{t:cp(dis[1])})}]}); };
 G.wrongsent = c => { const s=takeFrom(c,'ws',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
   const dt=tokensOf(s).map(disp), p=endP(s.en), seen=new Set([norm(s.en)]), out=[];
   for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str))) continue; seen.add(norm(str)); out.push(str); }

@@ -182,3 +182,4 @@ body.g4 .sc{background:#fff}
 .rg .rl{margin:0;width:auto;white-space:nowrap;background:rgba(0,0,0,.55);border-radius:999px;padding:1px 10px;text-shadow:none;flex:none;color:#fff;font-size:14px}
 #toast{top:222px}
 @media (max-width:640px){#toast{top:214px}}
+@media (max-width:640px){ #goal{gap:2px} #goal .pip{width:8px;height:8px;border-width:1.5px} .uc{min-height:96px} .uc b{font-size:14px} }
