@@ -60,7 +60,9 @@ function heroDraw(t){
 }
 
 /* ---------- 판 고르기 ---------- */
+let roundsLock=0;
 function openRounds(u){
+  $('#gear').classList.remove('show'); roundsLock=Date.now()+500;
   sel.u=u; saveSel(); const g=sel.g;
   try{ window.CL && CL.open({grade:g,unit:u,done:WF.clearedCount(g,u),starSum:WF.starSum(g,u),learned:WF.mastCount(g,u),total:QG.total(g,u)}); }catch(e){}
   const U=units(g)[u-1], P=WF.up(g,u);
@@ -80,7 +82,7 @@ function openRounds(u){
       const tag=S.boss?'대장':S.bonus?'보너스':(WXTAG[S.wx]||'');
       b.innerHTML='<span class="no">'+(ri+1)+'</span><b></b><div class="stars">'+[1,2,3].map(n=>star(st>=n)).join('')+'</div>'+(tag?'<i class="tag'+(S.bonus?' bn':S.boss?'':' wx')+'">'+tag+'</i>':'');
       b.querySelector('b').textContent=S.name;
-      if(open) b.onclick=()=>{ SFX.tap(); openGear(g,u,ri); }; else b.disabled=true;
+      if(open) b.onclick=()=>{ if(Date.now()<roundsLock) return; SFX.tap(); openGear(g,u,ri); }; else b.disabled=true;
       row.appendChild(b);
     }
   });
