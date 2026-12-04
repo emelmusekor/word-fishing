@@ -138,7 +138,7 @@ function bite(S,f){
   const nq = f.type==='boss' ? (S.spec.quizzes||2) : f.type==='big' ? 1 : 0;
   const cps=[]; for(let i=1;i<=nq;i++) cps.push(i/(nq+1));
   H.st='fight';
-  H.fight={ P:.2, T:0, ph:'calm', pt:(big?.8:.5)+rnd()*.4, t:0, reel:!!S.reelHeld, p:f.type==='boss'?1.5:f.type==='big'?1.3:f.gold?1.1:1, cps, cpi:0, thT:f.type==='boss'?.85:.65, calmMin:big?.55:.8, frozen:false };
+  H.fight={ P:.2, T:0, ph:'calm', pt:(big?.8:.5)+rnd()*.4, t:0, reel:!!S.reelHeld, p:f.type==='boss'?1.5:f.type==='big'?1.3:f.gold?1.1:1, cps, cpi:0, thT:f.type==='boss'?.85:.65, calmMin:big?.55:.8, frozen:false, hi:0 };
   emit(S,'fight',{f:f});
 }
 function tugEnd(S){
@@ -154,7 +154,7 @@ function tugEnd(S){
   }
 }
 function landed(S){
-  const H=S.hook, f=H.f; H.st='ready'; H.f=null; H.fight=null; f.state='lift'; f.t=0;
+  const H=S.hook, f=H.f, F0=H.fight; H.st='ready'; H.f=null; H.fight=null; f.state='lift'; f.t=0;
   const q=S.q;
   if(f.type==='big'||f.type==='boss'){
     S.stats.big++; S.bigFish=null;
@@ -168,9 +168,10 @@ function landed(S){
   // 보통 물고기(정답)
   const w=q.waves[S.wi]; let c=1; if(f.gold){ c = S.goldAll?3:5; S.stats.golds++; }
   S.combo++; S.bestCombo=Math.max(S.bestCombo,S.combo); if(S.combo%5===0) c+=3;
+  const clean = !!F0 && F0.hi<.8; if(clean){ c+=1; S.cleanN=(S.cleanN||0)+1; S.stats.clean=(S.stats.clean||0)+1; }
   if(S.bait==='treasure') c*=2; S.coins+=c; S.got++;
   S.built.push(f.text); S.catches.push({sp:f.sp, gold:f.gold, text:q.pieces?q.done:f.text, key:q.key, size:Math.round(12+rnd()*40)});
-  emit(S,'landed',{f:f,coins:c,gold:f.gold});
+  emit(S,'landed',{f:f,coins:c,gold:f.gold,clean:clean,cn:S.cleanN|0});
   if(S.mLeft>1){ S.mLeft--; S.idle=-1; afterCatchMulti(S); return; }
   removeWaveFish(S,f);
   S.waveReady=false;
@@ -325,7 +326,7 @@ function fightStep(S,dt){
   let up = F.ph==='thrash' ? 1.7*F.p : F.ph==='warn' ? .42 : .34;
   up*=S.rod.str*(S.bait==='glow'?.9:1);
   if(hold) F.T+=up*dt; else F.T-=(S.wx==='rain'?.65:.85)*dt;
-  F.T=clamp(F.T,0,1.05);
+  F.T=clamp(F.T,0,1.05); if(F.T>F.hi) F.hi=F.T;
   if(hold) F.P+=S.rod.reel*dt/Math.sqrt(F.p)*(F.ph==='thrash'?.5:1); else F.P-=(F.ph==='thrash'?.2:.1)*dt;
   if(F.T>=1){
     S.stats.snaps++; emit(S,'snap',{}); f.state='swim'; f.cool=2.5; f.x=f.ox; f.y=f.oy; H.st='ready'; H.f=null; H.fight=null; S.combo=0; S.timeLeft-=S.endless?0:2; return;

@@ -56,7 +56,7 @@ function tone(f,d,type,vol,to,delay){
 const SFX={
   tap(){ tone(660,.06,'triangle',.07); }, cast(){ tone(420,.16,'sine',.07,160); }, splash(){ tone(300,.12,'triangle',.06,120); },
   bite(){ tone(880,.07,'square',.05); tone(1100,.08,'square',.05,0,.08); }, warn(){ tone(520,.09,'sawtooth',.06,360); },
-  good(){ tone(523,.08,'triangle',.09); tone(784,.12,'triangle',.09,0,.07); }, bad(){ tone(200,.26,'sawtooth',.09,90); },
+  good(n){ const m=Math.pow(2,Math.min(n|0,12)/12); tone(523*m,.08,'triangle',.09); tone(784*m,.12,'triangle',.09,0,.07); }, bad(){ tone(200,.26,'sawtooth',.09,90); },
   coin(){ tone(1175,.06,'square',.035); tone(1568,.09,'square',.035,0,.05); }, snap(){ tone(900,.1,'sawtooth',.07,200); },
   gold(){ [880,1175,1568,2093].forEach((f,i)=>tone(f,.12,'triangle',.08,0,i*.07)); }, big(){ tone(110,.35,'sawtooth',.08,70); tone(165,.3,'sawtooth',.06,90,.1); },
   win(){ [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.1,0,i*.11)); }, lose(){ [392,330,262].forEach((f,i)=>tone(f,.26,'sawtooth',.07,0,i*.15)); }, buy(){ tone(784,.1,'triangle',.09); tone(1175,.14,'triangle',.09,0,.08); },
@@ -97,6 +97,8 @@ function banner(a,b,ms){ const el=$('#banner'); if(!el) return; el.innerHTML='<d
 /* ---------- 효과(물방울·글자) ---------- */
 let FX=[];
 function splash(x,y,n,col){ for(let i=0;i<n;i++) FX.push({k:'d',x,y,vx:(Math.random()-.5)*160,vy:-60-Math.random()*160,t:0,l:.7,c:col||'#fff'}); }
+let SHK={a:0,until:0,dur:1};
+function shake(a,sec){ SHK={a:a,until:performance.now()+sec*1000,dur:sec*1000}; }
 function pop(x,y,txt,col,big){ FX.push({k:'t',x,y,t:0,l:1.1,txt,c:col||'#fff',big}); }
 
 /* ---------- 판 시작 ---------- */
@@ -136,16 +138,17 @@ function onEv(k,o){
   else if(k==='bite'){ SFX.bite(); splash(o.f.x,o.f.y,10); if(o.f.type==='opt' && o.f.ok && !G.tutDone){ G.tutDone=true; } }
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
   else if(k==='warn'){ SFX.warn(); }
-  else if(k==='thrash'){ }
+  else if(k==='thrash'){ SFX.warn(); shake(4,.3); }
   else if(k==='wrong'){ SFX.bad(); pop(o.f.x,o.f.y-30,'앗! 미끼를 뺏겼어요','#ff6b6b'); }
   else if(k==='bait'){ G.shownBaits=-1; flashHud('#baits'); if(o.why==='thief'){ SFX.gull(); toast('갈매기가 미끼를 가져갔어요!'); } }
   else if(k==='thief'){ }
-  else if(k==='snap'){ SFX.snap(); toast('줄이 끊어졌어요! 느낌표에 손을 떼요'); splash(S.hook.x,S.hook.y,12); }
+  else if(k==='snap'){ shake(10,.4); SFX.snap(); toast('줄이 끊어졌어요! 느낌표에 손을 떼요'); splash(S.hook.x,S.hook.y,12); }
   else if(k==='escape'){ toast('놓쳤어요!'); }
   else if(k==='boot'){ SFX.splash(); pop(o.f.x,o.f.y-40,o.coins?'장화 속에 코인!':'앗, 장화!', '#ffd9a0'); if(o.coins){ SFX.coin(); } splash(o.f.x,o.f.y,10); }
   else if(k==='chest'){ SFX.gold(); pop(o.f.x,o.f.y-40,'보물 상자! +'+o.coins,'#ffd23f',true); splash(o.f.x,o.f.y,16,'#ffd23f'); }
   else if(k==='landed'){
-    if(o.gold) SFX.gold(); else SFX.good(); splash(S.hook.x||o.f.x,o.f.y,14);
+    if(o.gold) SFX.gold(); else SFX.good(S.combo); splash(S.hook.x||o.f.x,o.f.y,14); shake(o.big?7:3,.25); setTimeout(()=>{ if(G.S===S&&!G.over) splash(S.rodX+90,S.wy-40,9,'#fff176'); },700);
+    if(o.clean && !o.big) pop(S.W*.3,S.wy+70,o.cn>=2?'깔끔! '+o.cn+'번째':'깔끔하게 당겼어요!','#8defff',true);
     pop(o.f.x,o.f.y-50,(o.gold?'황금! ':'')+'+'+o.coins,'#fff176',o.gold||o.big); if(S.combo>=3 && S.combo%5!==0) pop(o.f.x,o.f.y-84,S.combo+' 연속!','#9bf6b0');
     if(S.combo>0 && S.combo%5===0) banner('연속 '+S.combo+'번!','코인 +3',1300);
     SFX.coin(); G.hud.goalDirty=true; refreshPrompt();
@@ -283,6 +286,7 @@ function draw(){
   const S=G.S; if(!S||G.screen!=='game') return;
   const c=c2, t=S.t||0;
   c.setTransform(DPR*SC,0,0,DPR*SC,0,0);
+  { const r=(SHK.until-performance.now())/SHK.dur; if(r>0 && !G.auto) c.translate((Math.random()-.5)*SHK.a*r*2,(Math.random()-.5)*SHK.a*r*2); }
   const night = S.wx==='night';
   A.scene(c,S.zone,S,performance.now()/1000);
   const tt=performance.now()/1000;
