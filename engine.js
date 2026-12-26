@@ -35,7 +35,7 @@ function fitGoal(S){
   S.tpq=spec.tpq||(S.g===4?15:13); if(S.endless) return;
   spec.kinds.forEach(k=>{ for(let i=0;i<4;i++){ const q=QG.make(c,k); if(q) q.waves.forEach((w,j)=>{ t+=readSec(S,q,j)*(spec.tpq?.85:1); n++; }); } });
   const per=t/Math.max(1,n)+5;
-  if(spec.fixedTime) S.goal=Math.max(6,Math.min(spec.goal,Math.floor(spec.fixedTime/(per-2))));
+  if(spec.fixedTime) S.goal=Math.max(6,Math.min(spec.goal,Math.floor(spec.fixedTime/per)));
   else if(per>S.tpq){ S.goal=Math.max(8,Math.round(spec.goal*S.tpq/per)); S.tpq=per; }
 }
 
