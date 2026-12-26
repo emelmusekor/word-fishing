@@ -76,7 +76,7 @@ function say(text){
 }
 WF.say=say;
 WF.listenText=()=> !sndOn || ttsState==='none' || ttsDead || !!store.get('lt',false);
-WF.sndOn=()=>sndOn; WF.setSnd=v=>{ sndOn=v; store.set('snd',v); if(!v){ try{speechSynthesis.cancel();}catch(e){} } };
+WF.sndOn=()=>sndOn; WF.setSnd=(v,once)=>{ sndOn=v; if(!once) store.set('snd',v); if(!v){ try{speechSynthesis.cancel();}catch(e){} } if(WF.refreshPrompt) WF.refreshPrompt(); };
 
 /* ---------- 상태 ---------- */
 const G = WF.G = {screen:'title', grade:4, unit:1, ri:0, S:null, over:true, paused:false, auto:null, sim:false, started:false, endless:false, fast:1, aim:{x:500,y:350,on:false}, kb:false};
@@ -113,7 +113,7 @@ function startRound(g,u,ri,opts){
   const bait = (opts.bait&&opts.bait!=='worm'&&(G.auto||wal.baits[opts.bait]>0)) ? opts.bait : 'worm';
   if(bait!=='worm' && !G.auto && !G.sim){ wal.baits[bait]--; saveWal(); }
   const sel = wal.rods[wal.rodSel] ? wal.rodSel : 0, rd=ROD[sel];
-  const S = FE.newRound(g,u,ri,{auto:G.auto||G.inBot||null, pick:/[?&]pick/.test(location.search), endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
+  const S = FE.newRound(g,u,ri,{auto:G.auto||G.inBot||null, cps:opts.cps, pick:/[?&]pick/.test(location.search), endless:G.endless, storm:G.storm, assist, gear:{rod:0,bucket:wal.bucket,float:wal.float,bait}});
   S.rod={n:rd.n,reel:rd.reel,str:rd.str};
   S.zone=zoneOf(g,ri,G.storm); S.onGear=bait; S.on=onEv;
   if(G.endless && G.storm){ S.wx='rain'; S.spd0*=1.25; S.spd=S.spd0; }
@@ -142,8 +142,8 @@ function onEv(k,o){
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
   else if(k==='warn'){ SFX.warn(); }
   else if(k==='thrash'){ SFX.warn(); shake(4,.3); }
-  else if(k==='wrong'){ missAdd(S.q); SFX.bad(); pop(o.f.x,o.f.y-30,'앗! 미끼를 뺏겼어요','#ff6b6b'); }
-  else if(k==='bait'){ G.shownBaits=-1; flashHud('#baits'); if(o.why==='thief'){ SFX.gull(); toast('갈매기가 미끼를 가져갔어요!'); } }
+  else if(k==='wrong'){ missAdd(S.q); SFX.bad(); pop(o.f.x,o.f.y-30,S.spec.bonus?'앗! 6초 줄었어요':'앗! 미끼를 뺏겼어요','#ff6b6b'); }
+  else if(k==='bait'){ G.shownBaits=-1; flashHud(o.why==='time'?'#timeTxt':'#baits'); if(o.why==='thief'){ SFX.gull(); toast('갈매기가 미끼를 가져갔어요!'); } }
   else if(k==='thief'){ }
   else if(k==='snap'){ shake(10,.4); SFX.snap(); toast('줄이 끊어졌어요! 느낌표에 손을 떼요'); splash(S.hook.x,S.hook.y,12); }
   else if(k==='escape'){ toast('놓쳤어요!'); }
@@ -177,7 +177,7 @@ function finishRound(){
   const S=G.S; if(G.reported) return; G.reported=true; G.over=true;
   try{ speechSynthesis.cancel(); }catch(e){}
   hideQuiz(); reelUi(false);
-  const g=G.grade,u=G.unit,ri=G.ri, res={win:S.win,reason:S.reason,stars:S.stars,coins:S.coins,got:S.got,goal:S.goal,lost:S.lost,redo:S.redoMade,catches:S.catches,endless:G.endless,storm:G.storm,newSp:[],learnedNow:0,t:S.t};
+  const g=G.grade,u=G.unit,ri=G.ri, res={win:S.win,reason:S.reason,stars:S.stars,coins:S.coins,got:S.got,goal:S.goal,lost:S.lost,wrong:S.stats.wrong,bonus:!!S.spec.bonus,redo:S.redoMade,catches:S.catches,endless:G.endless,storm:G.storm,newSp:[],learnedNow:0,t:S.t};
   G.redo = S.redoMade;
   if(G.sim){ G.last=res; return; }
   if(!G.auto){
@@ -224,6 +224,8 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{ const S=G.S; if(!S||G.auto) return; const p=toLogical(e); if(S.lan){ S.light.x=p.x; S.light.y=p.y; S.light.on=true; } G.aim.x=p.x; G.aim.y=p.y; G.aim.on=true; G.kb=false; });
 const relUp=e=>{ const S=G.S; if(S&&!G.auto) FE.reel(S,false); };
 cv.addEventListener('pointerup',relUp); cv.addEventListener('pointercancel',relUp); cv.addEventListener('lostpointercapture',relUp);
+/* 화면을 휙 끈 바로 뒤에 누른 단추가 안 눌리던 것 막기 */
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('keydown',e=>{
   const S=G.S; if(!S||G.screen!=='game'||G.over||G.auto) return;
   const sp=S.W*.03;
@@ -237,7 +239,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(e.repeat) return; if(S.hook.st==='fight') FE.reel(S,true); else FE.cast(S,G.aim.x,G.aim.y); }
 });
 document.addEventListener('keyup',e=>{ const S=G.S; if(S&&(e.key===' '||e.key==='Enter')) FE.reel(S,false); });
-WF.pause=function(on){ const S=G.S; if(!S||S.over||!G.started) return; G.paused=on; S.paused=on; if(on) FE.reel(S,false); $('#pauseBox').classList.toggle('show',on); if(on){ try{speechSynthesis.cancel();}catch(e){} } };
+WF.pause=function(on){ const S=G.S; if(!S||S.over||!G.started) return; G.paused=on; S.paused=on; if(on) FE.reel(S,false); $('#pauseBox').classList.toggle('show',on); if(on){ try{speechSynthesis.cancel();}catch(e){} } else { const Q=S.quiz?S.quiz.q:S.q; if(Q&&Q.head&&Q.head.listen&&!WF.listenText()) WF.sayCur(); } };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && G.screen==='game' && !G.over && !G.auto) WF.pause(true); });
 
 /* ---------- 화면 위 글자(HUD) ---------- */

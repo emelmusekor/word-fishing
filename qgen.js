@@ -1,7 +1,7 @@
 /* 낱말 달리기 — 문제 만들기 (content.js 의 낱말·문장·묻고 답하기만 쓰고, 철자·어순 조각 같은 파생만 만든다) */
 (function(root){
 'use strict';
-const C = root.ENG_CONTENT;
+const C = root.ENG_CONTENT, ENGR = root.ENGR;
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; };
 const pick = a => a[rnd(a.length)];
@@ -97,6 +97,7 @@ function distWords(c, w, n, need){
 }
 const lane3 = (cor, d1, d2) => shuffle([Object.assign({ok:true},cor), Object.assign({ok:false},d1), Object.assign({ok:false},d2)]);
 const hasEmo = w => !!w.emoji;
+const clear = w => x => !ENGR.look(w.en, x.en); /* 그림 하나로 둘 다 맞다고 할 수 있는 말은 뺀다 */
 const spellOK = (w,lo,hi) => /^[A-Za-z]+$/.test(w.en) && w.en.length>=lo && w.en.length<=hi;
 
 const CONF = {a:'eo',e:'ai',i:'ey',o:'au',u:'o',b:'dp',d:'bp',p:'bq',q:'pg',m:'n',n:'m',c:'sk',k:'c',s:'cz',g:'jq',j:'g',l:'i',t:'f',f:'t',v:'w',w:'v',y:'i',h:'n',r:'n',x:'z',z:'s'};
@@ -142,9 +143,9 @@ G.listen = c => { const w=takeFrom(c,'listen',words(c)); if(!w) return null; con
   return Q({kind:'listen', key:'w:'+w.en, unit:w.u, say:w.en, ko:w.ko, head:{listen:true}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
 G.mean = c => { const w=takeFrom(c,'mean',words(c)); if(!w) return null; const d=distWords(c,w,2); if(!d) return null;
   return Q({kind:'mean', key:'w:'+w.en, unit:w.u, head:{big:w.ko}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
-G.pic = c => { const w=takeFrom(c,'pic',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,2); if(!d) return null;
+G.pic = c => { const w=takeFrom(c,'pic',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,2,clear(w)); if(!d) return null;
   return Q({kind:'pic', key:'w:'+w.en, unit:w.u, head:{emoji:w.emoji}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
-G.picgate = c => { const w=takeFrom(c,'picgate',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,2,hasEmo); if(!d) return null;
+G.picgate = c => { const w=takeFrom(c,'picgate',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,2,x=>hasEmo(x)&&clear(w)(x)); if(!d) return null;
   return Q({kind:'picgate', key:'w:'+w.en, unit:w.u, say:w.en, head:{big:w.en}, waves:[{lanes:lane3({t:'',e:w.emoji},{t:'',e:d[0].emoji},{t:'',e:d[1].emoji})}]}); };
 G.first = c => { const w=takeFrom(c,'first',words(c,x=>/^[A-Za-z]/.test(x.en))); if(!w) return null; const d=distWords(c,w,2,x=>/^[A-Za-z]/.test(x.en)&&x.en.charAt(0).toLowerCase()!==w.en.charAt(0).toLowerCase()); if(!d) return null;
   if(d[0].en.charAt(0).toLowerCase()===d[1].en.charAt(0).toLowerCase()) return null;
@@ -165,10 +166,8 @@ G.trap = c => { const w=takeFrom(c,'trap',words(c,x=>spellOK(x,4,12))); if(!w) r
   return Q({kind:'trap', key:'w:'+w.en, unit:w.u, head:{big:w.ko}, waves:[{lanes:lane3({t:w.en},{t:f[0]},{t:f[1]})}]}); };
 G.sentlisten = c => { const s=takeFrom(c,'sl',sents(c)); if(!s) return null;
   const ds=shuffle(units(c.g).reduce((a,u)=>a.concat(u.sentences),[]).filter(x=>norm(x.en)!==norm(s.en) && x.ko!==s.ko));
-  const lenOk = ds.filter(x=>Math.abs(tokensOf(x).length-tokensOf(s).length)<=2), src=(lenOk.length>=2?lenOk:ds).slice().sort((a,b)=>(endP(b.en)===endP(s.en))-(endP(a.en)===endP(s.en))), out=[];
-  for(const x of src){ if(out.every(y=>norm(y.en)!==norm(x.en))) out.push(x); if(out.length===2) break; }
-  if(out.length<2) return null;
-  return Q({kind:'sentlisten', key:'s:'+s.en, unit:s.u, say:s.en, ko:s.ko, head:{listen:true}, waves:[{lanes:lane3({t:s.en},{t:out[0].en},{t:out[1].en})}]}); };
+  const lenOk = ds.filter(x=>Math.abs(tokensOf(x).length-tokensOf(s).length)<=2), out=two(ENGR.marks(s.en, lenOk.concat(ds).map(x=>x.en))); if(!out) return null;
+  return Q({kind:'sentlisten', key:'s:'+s.en, unit:s.u, say:s.en, ko:s.ko, head:{listen:true}, waves:[{lanes:lane3({t:s.en},{t:out[0]},{t:out[1]})}]}); };
 G.order = c => { const lo=2, hi = c.g===6?8:4; let s=takeFrom(c,'ord',sents(c,x=>{ const n=tokensOf(x).length; return n>=lo&&n<=hi; })); if(!s) s=takeFrom(c,'ord2',sents(c,x=>tokensOf(x).length<=9)); if(!s) return null;
   const tk=tokensOf(s), dt=tk.map(disp), p=endP(s.en), others=[];
   units(c.g).forEach(u=>u.sentences.forEach(x=>tokensOf(x).forEach(t=>others.push(disp(t)))));
@@ -192,67 +191,45 @@ G.blank = c => { const s=takeFrom(c,'bl',sents(c,x=>tokensOf(x).length>=3)); if(
   const cp = i===0 ? capFirst : (x=>x);
   return Q({kind:'blank', key:'s:'+s.en, unit:s.u, head:{big:shown, sub:s.ko}, waves:[{lanes:lane3({t:cp(cor)},{t:cp(dis[0])},{t:cp(dis[1])})}]}); };
 G.wrongsent = c => { const s=takeFrom(c,'ws',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
-  const dt=tokensOf(s).map(disp), p=endP(s.en), seen=new Set([norm(s.en)]), out=[];
-  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str)) || root.ENGR && root.ENGR.alsoOK(s.en,str)) continue; seen.add(norm(str)); out.push(str); }
+  const dt=ENGR.bare(s.en), seen=new Set([norm(s.en)]), out=[];
+  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=ENGR.dress(s.en,a); if(/^\d/.test(str) || seen.has(norm(str)) || ENGR.alsoOK(s.en,str)) continue; seen.add(norm(str)); out.push(str); }
   if(out.length<2) return null;
   return Q({kind:'wrongsent', key:'s:'+s.en, unit:s.u, say:null, head:{big:s.ko}, waves:[{lanes:lane3({t:s.en},{t:out[0]},{t:out[1]})}]}); };
-/* 다른 물음의 대답이라도 이 물음에 맞을 수 있으면 오답 보기로 쓰지 않는다 (물음 꼴, 그 물음에 맞는 대답 꼴) */
-var QA_CLASH = [
-  [/^How (are|about) you\b/i, /^(I'm (great|fine|good|okay|sad|happy|angry)\b|Not |No, I'm not|Yes, I am)/i],
-  [/^How('s| is) your\b/i, /^It's (sweet|salty|sour|spicy|delicious|good|great)\b/i],
-  [/^(Are|Is|Can|Do|Does|Would|Will|May|Let's)\b/i, /^(Yes|No|Sure|Sorry|Sounds|Okay|Not |I'm (great|fine|good|okay|sad|happy|angry)\b)/i],
-  [/^Do you know anything about\b/i, /^It's (sweet|salty|delicious)\b/i],
-  [/\bWhere is\b|^Where's\b/i, /^It's (on|in|under|behind|next to|near|by) (the|front)\b/i],
-  [/^How can I get\b/i, /^(Take |It's in front)/i],
-  [/^(What can we do|How about)\b/i, /^(How about|We should)\b/i],
-  [/^When is\b/i, /^It's on\b/i],
-  [/^How often\b/i, /^((One|Two|Three|Four|Five|Six) times|Once|Twice|Every)\b/i],
-  [/^Why are you (?!happy)/i, /^Because (?!I won)/i],
-  [/^(What|Where) are you going\b/i, /^I'm going to\b/i],
-  [/How much is it\?$/i, /\bwon\.$/i],
-  [/^(Who is (he|she)|What does (he|she) do)\b/i, /^(He|She)'s (a|an|my)\b/i]
-];
-function qaClash(q, a) {
-  if (/What do you think\?$/i.test(q) && /^I (don't )?think\b/i.test(a)) return !(/\bshe's\b/i.test(a) !== /\bshe's\b/i.test(q) && !/^I think so/i.test(a));
-  return QA_CLASH.some(function (r) { return r[0].test(q) && r[1].test(a); });
-}
+/* 다른 물음의 대답이라도 이 물음에 맞을 수 있으면 빼고(ENGR.clash), 끝 부호는 정답과 같게(ENGR.marks) */
+const two = a => { const out=[]; for(const t of a){ if(out.every(z=>norm(z)!==norm(t))) out.push(t); if(out.length===2) return out; } return null; };
 function qaDis(c, x){
-  const bad = new Set(); units(c.g).forEach(u=>u.qa.forEach(y=>{ if(norm(y.q)===norm(x.q)) bad.add(norm(y.a)); }));
-  const pool=[]; const lists=[units(c.g)[x.u-1].qa, units(c.g).reduce((a,u)=>a.concat(u.qa),[])];
-  const out=[]; for(const l of lists){ for(const y of shuffle(l)){ if(bad.has(norm(y.a)) || qaClash(x.q,y.a) || out.some(z=>norm(z)===norm(y.a))) continue; out.push(y.a); if(out.length===2) break; } if(out.length===2) break; }
-  if(out.length<2) return null;
-  /* 대답이 물음꼴(How about ...?)이면 오답 하나도 물음꼴로 */
-  if(/\?$/.test(x.a) && !out.some(a=>/\?$/.test(a))){ const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(/\?$/.test(y.q) && norm(y.q)!==norm(x.q) && !qaClash(x.q,y.q)) qs.push(y.q); })); if(qs.length) out[0]=pick(qs); }
-  return out;
+  const all=units(c.g).reduce((a,u)=>a.concat(u.qa),[]), bad=new Set([norm(x.q)]); all.forEach(y=>{ if(norm(y.q)===norm(x.q)) bad.add(norm(y.a)); });
+  /* 대답이 물음꼴(How about ...?)이면 오답도 물음꼴 */
+  const src = endP(x.a)==='?' ? shuffle(all).map(y=>y.q) : shuffle(units(c.g)[x.u-1].qa).concat(shuffle(all)).map(y=>y.a);
+  return two(ENGR.marks(x.a, src.filter(t=>!bad.has(norm(t)) && !ENGR.clash(x.q,t))));
 }
 G.qa = c => { const x=takeFrom(c,'qa',qas(c)); if(!x) return null; const d=qaDis(c,x); if(!d) return null;
   return Q({kind:'qa', key:'q:'+x.q+'|'+x.a, unit:x.u, say:x.q, head:{big:x.q}, waves:[{lanes:lane3({t:x.a},{t:d[0]},{t:d[1]})}]}); };
 G.qarev = c => { const x=takeFrom(c,'qr',qas(c)); if(!x) return null;
   const bad=new Set(); units(c.g).forEach(u=>u.qa.forEach(y=>{ if(norm(y.a)===norm(x.a)) bad.add(norm(y.q)); }));
-  const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(!bad.has(norm(y.q)) && !qaClash(y.q,x.a) && qs.indexOf(y.q)<0) qs.push(y.q); }));
-  const out=shuffle(qs).slice(0,2); if(out.length<2) return null;
-  if(!out.some(z=>endP(z)===endP(x.q))){ const z=qs.find(z=>endP(z)===endP(x.q)); if(z) out[0]=z; }
+  const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(!bad.has(norm(y.q)) && !ENGR.clash(y.q,x.a)) qs.push(y.q); }));
+  const out=two(ENGR.marks(x.q, shuffle(qs))); if(!out) return null;
   return Q({kind:'qarev', key:'q:'+x.q+'|'+x.a, unit:x.u, say:x.a, head:{big:x.a}, waves:[{lanes:lane3({t:x.q},{t:out[0]},{t:out[1]})}]}); };
 function tfLanes(yes){ const a=[{t:'O',ok:yes},{wall:true,ok:false},{t:'X',ok:!yes}]; return Math.random()<.5 ? a : [a[2],a[1],a[0]]; }
-G.tf = c => { const w=takeFrom(c,'tf',words(c)); if(!w) return null; const d=distWords(c,w,1); if(!d) return null; const yes=Math.random()<.5;
+G.tf = c => { const w=takeFrom(c,'tf',words(c)); if(!w) return null; const d=distWords(c,w,1,clear(w)); if(!d) return null; const yes=Math.random()<.5;
   const useE = hasEmo(w) && hasEmo(d[0]);
   const head = useE ? {emoji: yes?w.emoji:d[0].emoji, big:w.en} : {big:w.en, sub:'= '+(yes?w.ko:d[0].ko)};
   return Q({kind:'tf', key:'w:'+w.en, unit:w.u, say:w.en, head, waves:[{lanes:tfLanes(yes)}]}); };
 G.tfqa = c => { const x=takeFrom(c,'tq',qas(c)); if(!x) return null; const d=qaDis(c,x); if(!d) return null; const yes=Math.random()<.5;
   return Q({kind:'tfqa', key:'q:'+x.q+'|'+x.a, unit:x.u, say:x.q, head:{big:x.q, sub:'→ '+(yes?x.a:d[0])}, waves:[{lanes:tfLanes(yes)}]}); };
-G.school = c => { const w=takeFrom(c,'sch',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,3,hasEmo); if(!d) return null;
+G.school = c => { const w=takeFrom(c,'sch',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,3,x=>hasEmo(x)&&clear(w)(x)); if(!d) return null;
   return Q({kind:'school', key:'w:'+w.en, unit:w.u, say:w.en, multi:2, head:{big:w.ko, sub:'글자와 그림, 둘 다 낚아요'}, waves:[{lanes:shuffle([{t:w.en,ok:true},{e:w.emoji,ok:true},{t:d[0].en},{e:d[1].emoji},{t:d[2].en}])}]}); };
 G.fakehunt = c => { const w=takeFrom(c,'fh',words(c,x=>spellOK(x,3,9))); if(!w) return null; const f=fakes(w.en); if(!f) return null; const d=distWords(c,w,1,x=>spellOK(x,3,9)); if(!d) return null;
   return Q({kind:'fakehunt', key:'w:'+w.en, unit:w.u, head:{big:'틀린 철자를 낚아요'}, waves:[{lanes:shuffle([{t:f[0],ok:true},{t:w.en,ok:false},{t:d[0].en,ok:false}])}]}); };
 G.wrongfind = c => { const s=takeFrom(c,'wf',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
-  const dt=tokensOf(s).map(disp), p=endP(s.en); let bad=null; for(let t=0;t<30&&!bad;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(norm(str)!==norm(s.en) && !(root.ENGR && root.ENGR.alsoOK(s.en,str))) bad=str; }
+  const dt=ENGR.bare(s.en), p=endP(s.en); let bad=null; for(let t=0;t<30&&!bad;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=ENGR.dress(s.en,a); if(!/^\d/.test(str) && norm(str)!==norm(s.en) && !ENGR.alsoOK(s.en,str)) bad=str; }
   if(!bad || /^[A-Z]/.test(bad)!==/^[A-Z]/.test(s.en)) return null; const ds=shuffle(units(c.g).reduce((a,u)=>a.concat(u.sentences),[]).filter(x=>norm(x.en)!==norm(s.en) && endP(x.en)===p && tokensOf(x).length>=3));
   const exist=new Set(units(c.g).reduce((a,u)=>a.concat(u.sentences.map(x=>norm(x.en))),[])); if(exist.has(norm(bad))) return null; if(ds.length<1) return null;
   const lenOk=ds.filter(x=>Math.abs(tokensOf(x).length-tokensOf(s).length)<=2); const o=(lenOk.find(x=>/^[A-Z]/.test(x.en)===/^[A-Z]/.test(s.en))||ds.find(x=>/^[A-Z]/.test(x.en)===/^[A-Z]/.test(s.en))); if(!o) return null;
   return Q({kind:'wrongfind', key:'s:'+s.en, unit:s.u, head:{big:'어순이 틀린 문장을 낚아요'}, waves:[{lanes:shuffle([{t:bad,ok:true},{t:s.en,ok:false},{t:o.en,ok:false}])}]}); };
 G.dialog = c => { const x=takeFrom(c,'dg',qas(c)); if(!x) return null; const d=qaDis(c,x); if(!d) return null;
   const bad=new Set(); units(c.g).forEach(u=>u.qa.forEach(y=>{ if(norm(y.a)===norm(x.a)||norm(y.q)===norm(x.q)) bad.add(norm(y.q)); }));
-  const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(!bad.has(norm(y.q)) && !qaClash(y.q,x.a) && qs.indexOf(y.q)<0) qs.push(y.q); })); const oq=shuffle(qs).slice(0,2); if(oq.length<2) return null;
+  const qs=[]; units(c.g).forEach(u=>u.qa.forEach(y=>{ if(!bad.has(norm(y.q)) && !ENGR.clash(y.q,x.a)) qs.push(y.q); })); const oq=two(ENGR.marks(x.q, shuffle(qs))); if(!oq) return null;
   return Q({kind:'dialog', key:'q:'+x.q+'|'+x.a, unit:x.u, head:{big:x.ko[0], sub:'→ '+x.ko[1]}, pieces:[x.q,x.a], join:' ', done:x.q+' '+x.a, endp:'', waves:[{lanes:lane3({t:x.q},{t:oq[0]},{t:oq[1]})},{lanes:lane3({t:x.a},{t:d[0]},{t:d[1]})}]}); };
 const FALL = {school:'pic',fakehunt:'fake',wrongfind:'wrongsent',dialog:'qa',pic:'mean',picgate:'listen',first:'mean',spell:'mean',miss:'mean',fake:'mean',trap:'mean',sentlisten:'listen',order:'sentlisten',orderL:'sentlisten',blank:'mean',wrongsent:'sentlisten',qa:'mean',qarev:'qa',tf:'mean',tfqa:'qa',listen:'mean',mean:null};
 function make(c, kind){
@@ -295,7 +272,7 @@ const ROUNDS = {
   R('mean','뜻 보고 낚기','뜻에 맞는 낱말!',['mean']),
   R('listen','듣고 낚기','들은 낱말 물고기!',['listen']),
   R('qa','질문에 맞는 대답 낚기','질문에 맞는 대답!',['qa']),
-  R('bonus','보물 인양','황금 물고기가 몰려와요!',['mean','listen','qa'],{bonus:true,mix:true,goal:10,golden:true,fixedTime:75}),
+  R('bonus','보물 인양','황금 물고기가 몰려와요!',['mean','listen','pic'],{bonus:true,mix:true,goal:10,golden:true,fixedTime:75}),
   R('blank','빈칸 채워 낚기','빈칸에 맞는 낱말!',['blank']),
   R('order','문장 조각 낚기','조각을 차례로!',['order'],{goal:16,wx:'rain'}),
   R('trap','철자 함정 피하기','진짜 철자만 낚아요!',['trap']),

@@ -13,11 +13,14 @@ const units=g=>C['g'+g];
 const WXTAG={rain:'비',night:'밤',ice:'얼음',dusk:'노을'};
 const ZONECLR={dawn:'#e8789a',brook:'#2f9ee8',sunset:'#ff8a3d',moonlake:'#33307c',sea:'#2f7fd8',reef:'#1fb8b0',deep:'#223a8a',ice:'#6fb3d8',starpond:'#5a3fb0',trench:'#0f2a6a'};
 
+/* 첫 화면으로 돌아오면 고르던 단원이 목록에 보이게 한다 */
+function seeUnit(u){ const g=$('#unitGrid'), b=g.children[u-1]; if(!b||g.scrollHeight<=g.clientHeight+4) return; g.scrollTop+=b.getBoundingClientRect().top-g.getBoundingClientRect().top-(g.clientHeight-b.offsetHeight)/2; }
 function show(id){
   screens.forEach(s=>$('#'+s).classList.toggle('show',s===id)); G.screen=id;
   document.body.className='g'+sel.g+' s-'+id;
   if(id!=='game'){ try{speechSynthesis.cancel();}catch(e){} }
   if(id==='game') WF.resize();
+  if(id==='title') seeUnit(sel.u);
   if(id==='tank') setTimeout(tankInit,30);
 }
 function refreshSnd(){ $('#bSound').innerHTML=SND(WF.sndOn()); $('#pSound').textContent='소리 '+(WF.sndOn()?'켬':'끔'); }
@@ -46,17 +49,17 @@ function heroDraw(t){
   const cv=$('#hero'), r=cv.getBoundingClientRect(); if(r.width<10) return;
   const dpr=Math.min(2,window.devicePixelRatio||1), W=Math.round(r.width), H=Math.round(r.height);
   if(cv.width!==W*dpr||cv.height!==H*dpr){ cv.width=W*dpr; cv.height=H*dpr; }
-  const c=cv.getContext('2d'), WL=700, k=W/WL, HL=H/k;
+  const c=cv.getContext('2d'), k=Math.min(W/700,H/235), WL=W/k, HL=H/k; /* 넓고 낮은 칸에서도 낚시꾼이 다 보이게 높이에 맞춘다 */
   c.setTransform(dpr*k,0,0,dpr*k,0,0);
   const S={W:WL,H:HL,wy:HL*.5,by:HL-12,holes:[.2,.5,.8],g:sel.g,rodX:WL*.13,hook:{st:'ready'}};
   const zone=sel.g===4?'dawn':'sea';
   A.scene(c,zone,S,t); A.bubbles(c,S,t);
-  const n=7; for(let i=0;i<n;i++){ const sp=(i*5+sel.g)%9, dir=i%2?1:-1, w=70+(i%3)*22, x=((t*(18+i*4)*dir)+i*120+700*5)%(WL+160)-80, y=S.wy+30+((i*53)%(HL-S.wy-60))+Math.sin(t+i)*8;
+  const n=7; for(let i=0;i<n;i++){ const sp=(i*5+sel.g)%9, dir=i%2?1:-1, w=70+(i%3)*22, x=((t*(18+i*4)*dir)+i*(WL+160)/n+(WL+160)*50)%(WL+160)-80, y=S.wy+30+((i*53)%(HL-S.wy-60))+Math.sin(t+i)*8;
     c.save(); c.translate(x,y); c.scale(dir,1); A.body(c,A.styleOf(sel.g,sp,false),w,w*.5,t+i); c.restore(); }
   if(sel.g===4) A.pier(c,S,t); else A.boat(c,S,t);
-  const fx=sel.g===4?WL*.1:WL*.1, fy=S.wy-(sel.g===4?20:30);
+  const fx=Math.max(70,Math.min(WL*.1,110)), bx=fx+140, fy=S.wy-(sel.g===4?20:30);
   if(sel.g===4) A.raccoon(c,fx,fy,t,0); else A.explorer(c,fx,fy,t,0);
-  const tip=A.rod(c,fx+28,fy-44,false,0); c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=1.6; c.beginPath(); c.moveTo(tip.x,tip.y); c.quadraticCurveTo((tip.x+WL*.3)/2,S.wy+10,WL*.3,S.wy+Math.sin(t*2)*2); c.stroke(); A.bobber(c,WL*.3,S.wy+3,t);
+  const tip=A.rod(c,fx+28,fy-44,false,0); c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=1.6; c.beginPath(); c.moveTo(tip.x,tip.y); c.quadraticCurveTo((tip.x+bx)/2,S.wy+10,bx,S.wy+Math.sin(t*2)*2); c.stroke(); A.bobber(c,bx,S.wy+3,t);
 }
 
 /* ---------- 판 고르기 ---------- */
@@ -141,7 +144,7 @@ WF.onFinish=function(res){
   if(res.endless){
     h='<h2>'+(res.record?'새 기록!':'수고했어요!')+'</h2><div class="big2">'+res.passed+'<small>마리 낚았어요</small></div><p class="rl">'+(res.record?'':'기록 '+res.best+'마리')+'</p>';
   } else if(res.win){
-    h='<h2>'+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'</h2>'+stars(res)+'<p class="rl">'+(res.stars===3?'미끼를 하나도 안 잃었어요!':res.lost+'번 놓쳤어요')+'</p>';
+    h='<h2>'+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'</h2>'+stars(res)+'<p class="rl">'+(res.bonus?(res.stars===3?'한 번도 안 틀렸어요!':res.wrong+'번 틀렸어요'):res.stars===3?'미끼를 하나도 안 잃었어요!':res.lost+'번 놓쳤어요')+'</p>';
   } else {
     h='<h2>'+(res.reason==='time'?'해가 졌어요':'미끼가 다 떨어졌어요')+'</h2><p class="rl">'+(res.got)+' / '+res.goal+' 마리를 낚았어요. 한 번 더!</p>';
   }
@@ -166,7 +169,7 @@ WF.onFinish=function(res){
 function openGearAgain(L){ openRounds(L.u); openGear(L.g,L.u,L.ri,L.opts.endless?{endless:true,storm:L.opts.storm}:{}); }
 $('#pResume').onclick=()=>WF.pause(false);
 $('#bPause').onclick=()=>WF.pause(!G.paused);
-$('#pQuit').onclick=()=>{ WF.pause(false); G.started=false; G.over=true; if(G.S) G.S.over=true; try{speechSynthesis.cancel();}catch(e){} openRounds(G.unit); };
+$('#pQuit').onclick=()=>{ G.paused=false; $('#pauseBox').classList.remove('show'); G.started=false; G.over=true; if(G.S) G.S.over=true; try{speechSynthesis.cancel();}catch(e){} openRounds(G.unit); };
 $('#say').onclick=()=>{ WF.sayCur(); };
 $('#noSnd').addEventListener('click',()=>{ store.set('lt',!store.get('lt',false)); WF.refreshPrompt(); if(!store.get('lt',false)) WF.sayCur(); });
 $('#prompt').addEventListener('pointerdown',e=>{ e.stopPropagation(); });
@@ -275,7 +278,7 @@ try{ CL.back(goBack); }catch(e){}
   if(q.get('auto')!==null) G.auto=q.get('auto')||'good';
   if(G.auto==='true') G.auto='good';
   refreshSnd(); WF.resize();
-  if(q.has('mute')) WF.setSnd(false);
+  if(q.has('mute')) WF.setSnd(false,true);
   renderTitle(); show('title');
   try{ CL.mount($('#clHost')); CL.ready(function(i){ if(i.grade&&!q.get('g')){ sel.g=i.grade; saveSel(); if(G.screen==='title') renderTitle(); } }); }catch(e){}
   window.__wf={WF,G,sel,openRounds,play,FE,QG};

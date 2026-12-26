@@ -51,7 +51,7 @@ body.g4 .rc{background:#fff}
 .rc .tag{position:absolute;right:6px;top:6px;font-style:normal;font-size:11px;font-weight:900;background:#ff6b6b;color:#fff;border-radius:999px;padding:1px 7px}
 .rc .tag.wx{background:#5a8fd6}.rc .tag.bn{background:#ffb62e;color:#5b3d00}
 .rc.boss{border-color:#ff6b6b}.rc.gold{border-color:#ffd23f}.rc.bonus{border-color:#ffb62e}
-.rc.lock{opacity:.45;filter:grayscale(.6)}.rc.ex{min-height:70px;border-color:var(--ac2)}
+.rc.lock{opacity:.62;filter:grayscale(.6)}.rc.ex{min-height:70px;border-color:var(--ac2)}
 /* 채비 */
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,20,40,.55);z-index:20;padding:12px}
 .ov.show{display:flex}
@@ -88,6 +88,7 @@ body.g4 .rc{background:#fff}
 #timeFill.low{background:linear-gradient(90deg,#ff6b6b,#e03a3a)}
 #timeTxt{position:absolute;right:6px;top:-3px;font-size:12px;color:#fff;font-weight:900;text-shadow:0 1px 2px #000}
 #prompt{position:relative;margin:8px auto 0;width:min(560px,calc(100% - 24px));background:rgba(255,255,255,.95);color:#173047;border-radius:20px;padding:8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:auto;min-height:74px}
+#prompt.lis .pm::before{content:"들어 보세요";font-weight:900;font-size:22px}
 #prompt.off{visibility:hidden}
 .sayb{width:56px;height:56px;border-radius:50%;background:var(--ac);color:var(--onac);display:grid;place-items:center;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 body.g6 .sayb{color:#04203a}
@@ -194,3 +195,26 @@ body.g4 .sc{background:#fff}
 /* 좁은 화면: 낚은 수 점을 한 줄로 따로 */
 @media (max-width:460px){.hrow{flex-wrap:wrap;row-gap:4px}.hrow .coinChip{margin-left:auto}#baits{gap:0;padding:5px 8px 5px 6px}#baits .bt{margin-right:-3px}#goal{order:9;flex:1 0 100%}}
 body.g6 #hud .ib{background:rgba(0,0,0,.42);color:#fff}
+
+/* 첫 화면: 휴대폰은 단원 목록만 넘겨 보고(제목·학년·아래 단추는 제자리), 태블릿·컴퓨터는 카드를 크게 */
+.uc small{word-break:keep-all}
+@media (min-width:768px) and (min-height:600px){
+ #title #unitGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ #title .uc{min-height:98px;padding:10px 12px 8px 14px}.uc b{font-size:16px}.uc small{font-size:14px}.uc .st{font-size:15px}
+}
+@media (min-width:1200px) and (min-height:600px){.uc b{font-size:18px}.uc small{font-size:15px}}
+@media (max-width:560px) and (min-height:481px){
+ #title{overflow:hidden}
+ #title>*{flex:none}
+ #title #unitGrid{flex:1 1 0;min-height:0;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;margin:0;padding:8px 14px 30px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent)}
+ #title .uc{height:auto;min-height:76px}
+ #title .foot{position:static;width:100%;margin:0;padding:2px 14px 8px;justify-content:center}
+ #hero{height:clamp(84px,15vh,132px)}
+}
+@media (max-height:480px){
+ #title{overflow-x:hidden;overflow-y:auto}
+ #title>*{flex:none}
+ #title #unitGrid{overflow:visible;grid-auto-rows:max-content;align-content:start}
+ #title .uc{height:auto}
+ #title .foot{position:static;margin:0;justify-content:center}
+}

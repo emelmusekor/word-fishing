@@ -23,6 +23,22 @@ function layout(text, font, emo){
   return {lines, emo:false, tw, pw:Math.max(font*1.5, tw+font*.9), ph:lines.length*font*1.18+font*.55};
 }
 
+/* ---------- 읽는 시간 ---------- */
+/* 문제와 물고기의 글을 다 읽고 고르는 데 필요한 초. 등불 판은 하나씩 비춰 읽어서 더 걸린다 */
+function readSec(S,q,step){
+  const E=root.ENGR, h=q&&q.head||{}; if(!E||!q) return 0;
+  return E.need(S.g,(step?[]:[h.big,h.sub]).concat(q.waves[step||0].lanes.map(l=>l.wall?'':l.t)),h.listen&&!step?q.say:'',28)*(S.lan?1.3:1);
+}
+/* 한 마리에 드는 시간을 읽을 양에 맞추고, 문장 판이 너무 길어지지 않게 마릿수를 줄인다 */
+function fitGoal(S){
+  const spec=S.spec, c=QG.ctxFor(S.g,S.u,!!spec.review); let t=0, n=0;
+  S.tpq=spec.tpq||(S.g===4?15:13); if(S.endless) return;
+  spec.kinds.forEach(k=>{ for(let i=0;i<4;i++){ const q=QG.make(c,k); if(q) q.waves.forEach((w,j)=>{ t+=readSec(S,q,j)*(spec.tpq?.85:1); n++; }); } });
+  const per=t/Math.max(1,n)+5;
+  if(spec.fixedTime) S.goal=Math.max(6,Math.min(spec.goal,Math.floor(spec.fixedTime/(per-2))));
+  else if(per>S.tpq){ S.goal=Math.max(8,Math.round(spec.goal*S.tpq/per)); S.tpq=per; }
+}
+
 /* ---------- 판 만들기 ---------- */
 function newRound(g,u,ri,o){
   o=o||{};
@@ -37,15 +53,16 @@ function newRound(g,u,ri,o){
     pend:0, waveReady:false, idle:0, quiz:null, nextBoot:18+rnd()*12, nextChest:spec.bonus?5:28+rnd()*14, nextBig: 9+rnd()*8, bigFish:null, assist:o.assist|0,
     wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, pickOn:!o.auto||!!o.pick, pickDone:false, pick:null, goldLeft:0, goldW:false, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
   };
-  S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:spec.goal)-12)*(g===4?.5:.65)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
-  S.baits = S.baitMax; S.idleLim = S.baitMax>=9 ? 5.5 : Math.min(5.5, 27.5/S.baitMax); S.thiefN = S.baitMax>=9 ? 2 : 1;
+  fitGoal(S);
+  S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:S.goal)-12)*(g===4?.5:.65)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
+  S.baits = S.baitMax; /* 갈매기: 처음에는 천천히 한 개만, 계속 가만히 있으면 자주 더 많이 */
+  S.idleLim = 8; S.thiefN = S.baitMax>=7 ? 2 : 1; S.idleGap = Math.min(4, 17/Math.ceil((S.baitMax-1)/S.thiefN));
   S.bite = 14 + (gear.float|0)*8 + (S.bait==='glow'?14:0);
-  const tpq = spec.tpq || (g===4?15:13);
-  S.timeMax = endless ? 0 : (spec.fixedTime || (spec.goal*tpq+22)); if(S.assist>=1 && !spec.fixedTime) S.timeMax*=1.2;
+  S.timeMax = endless ? 0 : (spec.fixedTime || Math.round(S.goal*S.tpq+22)); if(S.assist>=1 && !spec.fixedTime) S.timeMax*=1.2;
   S.timeLeft = S.timeMax;
   S.spd0 = (spec.sp||1)*(S.wx==='rain'?1.25:1)*(S.assist>=2?.82:1);
   S.spd = S.spd0;
-  if(S.auto){ S.bot = mkBot(S.auto, g); }
+  if(S.auto){ S.bot = mkBot(S.auto, g, o); }
   setGeo(S,1000,600);
   S.q = QG.nextQ(S.ctx, spec, S.qst); S.wi=0;
   S.pend = .5;
@@ -90,7 +107,8 @@ function spawnWave(S){
   // 가로 자리를 고르게 흩어 놓기
   const slots=lanes.length>3?shuffle([.14,.32,.5,.68,.86]):shuffle([.2,.5,.8]); fs.forEach((f,i)=>{ f.x = clamp(S.W*slots[i]+ (rnd()-.5)*S.W*.12, f.w/2+12, S.W-f.w/2-12); S.fish.push(f); });
   if(S.lan && !S.lanDemo){ S.lanDemo=1; const d=fs[0]; S.light={x:d.x,y:d.y,on:true}; }
-  S.waveReady=true; S.idle=-(S.g===6?1.8:1.2); S.waveT=0; S.mLeft=q.multi||1;
+  const rs=readSec(S,q,S.wi)*(S.endless?1-.5*clamp(S.got/60,0,1):1); S.readT=rs>8?rs:0;
+  S.waveReady=true; S.idle=-Math.max(S.g===6?1.8:1.2,rs-4); S.waveT=0; S.mLeft=q.multi||1;
   emit(S,'wave',{q:q,wi:S.wi});
 }
 function removeWaveFish(S, keep){
@@ -106,7 +124,7 @@ function cast(S,x,y){
   H.tgt=null; H.miss=false;
   if(!S.ice){ let bf=null, bd=9; const m=S.bite+4; for(const f of S.fish){ if(f.state!=='swim'||f.cool>0||f.alpha<.5) continue; const dx=(x-f.x)/(f.w/2+m), dy=(y-f.y)/(f.h/2+m), d=dx*dx+dy*dy; if(d<=1&&d<bd){ bd=d; bf=f; } }
     if(bf){ H.tgt=bf; x=bf.x; y=bf.y; } else H.miss=true; }
-  H.st='fly'; H.tx=x; H.ty=y; H.t=0; H.dur=.2+(y-S.wy)/950; if(H.miss) emit(S,'aimmiss',{x:x,y:y}); H.x=x; H.y=S.wy; H.rest=0; S.idle=0; S.stats.casts++; S.rodTX=S.W*.13;
+  H.st='fly'; H.tx=x; H.ty=y; H.t=0; H.dur=.2+(y-S.wy)/950; if(H.miss) emit(S,'aimmiss',{x:x,y:y}); H.x=x; H.y=S.wy; H.rest=0; S.idle=0; S.stole=0; S.stats.casts++; S.rodTX=S.W*.13;
   emit(S,'cast',{x:x,y:y});
   return true;
 }
@@ -145,8 +163,8 @@ function tugEnd(S){
   const H=S.hook, f=H.f; H.st='ready'; H.f=null;
   if(H.kind==='wrong'){
     f.state='away'; f.t=0; f.dir=(f.x<S.W/2)?-1:1; emit(S,'wrong',{f:f}); S.combo=0;
-    S.fish.forEach(o=>{ if(o.wave===S.waveId && o.ok && o.type==='opt' && o.state==='swim') o.flash=1.1; });
-    if(S.spec.bonus){ S.timeLeft-=3; emit(S,'bait',{why:'time',left:S.baits}); } else loseBait(S,'wrong');
+    if(!S.spec.bonus) S.fish.forEach(o=>{ if(o.wave===S.waveId && o.ok && o.type==='opt' && o.state==='swim') o.flash=1.1; });
+    if(S.spec.bonus){ S.timeLeft-=6; emit(S,'bait',{why:'time',left:S.baits}); } else loseBait(S,'wrong');
   } else if(H.kind==='boot'){
     S.stats.boots++; const c = rnd()<.4 ? 3 : 0; S.coins+=c; f.state='lift'; f.t=0; f.junk=1; emit(S,'boot',{f:f,coins:c});
   } else if(H.kind==='chest'){
@@ -201,7 +219,7 @@ function afterCatch(S){
   if(!S.endless && !S.spec.bonus && S.pickOn && !S.pickDone && S.phase==='play' && S.got>=Math.ceil(S.goal/2) && S.got<S.goal-2 && S.hook.st!=='fight'){ openPick(S); }
   if(S.endless){ S.spd = Math.min(1.8, S.spd0*(1+Math.floor(S.got/6)*.05)); }
   if(!S.endless && S.got>=S.goal && S.phase==='play' && !S.q){
-    if(S.redo.length){ S.phase='redo'; S.redoMode=true; S.redoList=S.redo.slice(); S.redoMade=S.redoList.length; S.timeLeft+=10*S.redoList.length; emit(S,'phase',{p:'redo'}); }
+    if(S.redo.length){ S.phase='redo'; S.redoMode=true; S.redoList=S.redo.slice(); S.redoMade=S.redoList.length; S.timeLeft+=Math.max(10,S.tpq)*S.redoList.length; emit(S,'phase',{p:'redo'}); }
     else if(S.spec.boss){ startBoss(S); return; }
     else { finish(S,true,'goal'); return; }
   }
@@ -222,7 +240,7 @@ function nextWave(S){
   S.pend=.45; S.waveReady=false;
 }
 function startBoss(S){
-  S.phase='boss'; S.timeLeft+=35; S.pend=0; S.waveReady=false; S.q=null;
+  S.phase='boss'; S.timeLeft+=35+(S.spec.quizzes||2)*Math.max(0,S.tpq-12); S.pend=0; S.waveReady=false; S.q=null;
   S.fish.forEach(f=>{ if(f.state==='swim'||f.state==='away'){ f.state='leave'; } });
   const f=mkFish(S,{type:'boss', text:'BOSS', band:2, sp:BOSSES[S.spec.boss].sp, ok:true, alpha:0});
   f.x=S.W*(rnd()<.5?.3:.7); f.band=2; f.y0=bandY(S,2)-10; S.fish.push(f); S.bossFish=f; S.idle=0;
@@ -230,7 +248,7 @@ function startBoss(S){
 }
 function finish(S,win,reason){
   if(S.over) return; S.over=true; S.win=win; S.reason=reason;
-  const lostN=S.lost; S.stars = win ? (lostN===0?3: lostN<=2?2:1) : 0;
+  const lostN=S.spec.bonus?S.stats.wrong:S.lost; S.stars = win ? (lostN===0?3: lostN<=2?2:1) : 0;
   emit(S,'end',{win:win,reason:reason});
 }
 
@@ -238,7 +256,7 @@ function finish(S,win,reason){
 function openQuiz(S){
   const H=S.hook, F=H.fight; F.frozen=true; F.reel=false;
   const q=QG.quizQ(S.ctx,S.spec), lanes=shuffle(q.waves[0].lanes.filter(l=>!l.wall));
-  S.quiz={q, opts:lanes, left:9, key:q.key};
+  S.quiz={q, opts:lanes, left:Math.max(9,Math.round(readSec(S,q,0)+2)), key:q.key};
   emit(S,'quiz',{q:q});
 }
 function answer(S,i){
@@ -264,12 +282,12 @@ function update(S,dt){
   // 새 문제 물고기
   if(S.pend>0 && S.phase!=='boss'){ S.pend-=dt; if(S.pend<=0 && S.q){ spawnWave(S); } }
   // 물고기
-  const H=S.hook;
+  const H=S.hook, calm=S.readT>0?.5:1; if(S.readT>0) S.readT-=dt; /* 문장을 읽는 동안은 물고기가 천천히 */
   for(let i=S.fish.length-1;i>=0;i--){
     const f=S.fish[i];
     if(f.state==='swim'){
       f.alpha=Math.min(1,f.alpha+dt*3); f.cool-=dt; if(f.flash>0) f.flash-=dt;
-      f.x+=f.dir*f.v*S.spd*dt*(f.type==='chest'?0:1);
+      f.x+=f.dir*f.v*S.spd*dt*(f.type==='chest'?0:f.type==='opt'?calm:1);
       const lo=f.w*.5+8, hi=S.W-f.w*.5-8;
       if(f.x<lo){ f.x=lo; f.dir=1; } else if(f.x>hi){ f.x=hi; f.dir=-1; }
       if(f.type==='chest'){ const gy=S.by-34; if(f.y0<gy) f.y0=Math.min(gy,f.y0+60*dt); f.y=f.y0; f.life=(f.life||0)+dt; if(f.life>14){ f.state='leave'; } }
@@ -297,7 +315,7 @@ function update(S,dt){
   const idleNow = H.st==='ready' && !S.quiz && (S.waveReady || S.phase==='boss');
   if(idleNow){
     S.idle+=dt; S.gull = clamp((S.idle-(S.idleLim-1.6))/1.6,0,1);
-    if(S.idle>=S.idleLim){ S.idle=0; S.stats.thief++; emit(S,'thief',{}); for(let i=0;i<S.thiefN&&!S.over;i++) loseBait(S,'thief'); }
+    if(S.idle>=S.idleLim){ const n=S.stole?S.thiefN:1; S.idle=S.idleLim-S.idleGap; S.stole=1; S.stats.thief++; emit(S,'thief',{}); for(let i=0;i<n&&!S.over;i++) loseBait(S,'thief'); }
   } else S.gull=Math.max(0,S.gull-dt*2);
   // 장화·보물 상자·큰 놈
   if(S.phase==='play' && !S.endless || S.endless){
@@ -339,20 +357,22 @@ function fightStep(S,dt){
 }
 
 /* ---------- 자동 플레이 ---------- */
-function mkBot(mode,g){
+function mkBot(mode,g,o){
   const B={mode, wait:0, acc:1, think:[.5,.5], err:[0,0], react:[.08,.12], lastPh:'', rel:0, relAt:0, qWait:0, holdDelay:0};
   if(mode==='mid'||mode==='good'&&false){ }
   if(mode==='mid'){ B.acc=.75; B.think= g===4?[2.2,4.4]:[3.0,6.0]; B.err=[20,14]; B.react=[.2,.62]; }
   else if(mode==='bad'){ B.acc=.1; B.think=[1,2]; B.err=[40,30]; B.react=[.8,1.2]; }
   else if(mode==='idle'){ }
+  else if(mode==='read'){ B.cps=o&&o.cps||6; B.acc=.94; B.think=[.9,1.6]; B.err=[12,8]; B.react=[.15,.5]; } /* 1초에 cps 글자를 읽는 학생 */
+  else if(mode==='guess'||mode==='light'){ B.think=[.5,1]; B.err=[8,6]; B.react=[.1,.4]; } /* 읽지 않고 찍는 학생 / 찍고 나서 빛나는 것을 따라가는 학생 */
   else { B.mode='good'; B.acc=1; B.think=[.6,1]; B.err=[0,0]; B.react=[.05,.12]; }
   return B;
 }
-const rr=(a,b)=>a+(b-a)*rnd();
+const rr=(a,b)=>a+(b-a)*rnd(), pick1=a=>a[Math.floor(rnd()*a.length)];
 function botStep(S,dt){
   const B=S.bot; if(B.mode==='idle') return;
   const H=S.hook;
-  if(S.quiz){ B.qWait-=dt; if(B.qWait<=0 && B.qSet!==S.quiz){ B.qSet=S.quiz; B.qWait=rr(B.think[0],B.think[1])*.6; }
+  if(S.quiz){ B.qWait-=dt; if(B.qWait<=0 && B.qSet!==S.quiz){ B.qSet=S.quiz; B.qWait=rr(B.think[0],B.think[1])*.6+(B.cps?root.ENGR.letters([S.quiz.q.head.big,S.quiz.q.head.sub].concat(S.quiz.opts.map(o=>o.t)))/B.cps:0); if(B.mode==='guess'||B.mode==='light') B.acc=1/3; }
     if(B.qSet===S.quiz && B.qWait<=0){ const ok=S.quiz.opts.findIndex(o=>o.ok), bad=S.quiz.opts.findIndex(o=>!o.ok); answer(S, rnd()<B.acc?ok:bad); B.qSet=null; } return; }
   if(H.st==='fight'){
     const F=H.fight; if(!F||F.frozen) return;
@@ -367,7 +387,7 @@ function botStep(S,dt){
   }
   reel(S,false);
   if(H.st!=='ready') return;
-  const key=S.phase+':'+S.waveId; if(B.key!==key){ B.key=key; B.wait=rr(B.think[0],B.think[1]); }
+  const key=S.phase+':'+S.waveId; if(B.key!==key){ B.key=key; B.wait=rr(B.think[0],B.think[1])+(B.cps&&S.q&&S.phase!=='boss'?root.ENGR.letters([S.q.head.big,S.q.head.sub].concat(S.q.waves[S.wi].lanes.map(l=>l.wall?'':l.t)))/B.cps*(S.lan?1.3:1)+(S.q.head.listen&&!S.wi?.6+(S.q.say||'').length/11:0):0); }
   if(!S.waveReady && S.phase!=='boss') return;
   B.wait-=dt; if(B.wait>0) return;
   let target=null;
@@ -377,12 +397,13 @@ function botStep(S,dt){
     if(!cur.length) return;
     const wantOk = rnd()<(B.mode==='mid'?Math.pow(B.acc,1/Math.max(1,S.q?S.q.waves.length:1)):B.acc);
     target = cur.find(f=>f.ok===wantOk) || cur[0];
+    if(B.mode==='guess'||B.mode==='light'){ const lit=B.mode==='light'&&cur.find(f=>f.flash>0); target=lit||pick1(cur); }
     if(S.bigFish && S.bigFish.state==='swim' && B.mode==='good' && S.timeLeft>30 && S.baits>=3 && rnd()<.5) target=S.bigFish;
     if(B.mode==='good' && S.fish.some(f=>f.type==='chest'&&f.state==='swim') && rnd()<.3) target=S.fish.find(f=>f.type==='chest'&&f.state==='swim');
   }
   if(!target) return;
   const dur=.2+(target.y-S.wy)/950+.05;
-  const x=target.x+target.dir*target.v*S.spd*dur+(rnd()-.5)*2*B.err[0], y=target.y+(rnd()-.5)*2*B.err[1];
+  const x=target.x+target.dir*target.v*S.spd*(S.readT>0?.5:1)*dur+(rnd()-.5)*2*B.err[0], y=target.y+(rnd()-.5)*2*B.err[1];
   cast(S,x,y); B.wait=.5+rr(0,.4);
 }
 
