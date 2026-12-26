@@ -4,7 +4,7 @@
 const QG=window.QG, FE=window.FE, A=window.ART, C=window.ENG_CONTENT;
 const $=s=>document.querySelector(s);
 const WF = window.WF = {fails:{}, $:$};
-window.onerror = (m,s,l) => { document.title = 'ERR '+m+' @'+(s||'').split('/').pop()+':'+l; };
+window.onerror = (m,s,l) => { (window.__err=window.__err||[]).push(m+' @'+(s||'').split('/').pop()+':'+l); };
 const rnd=n=>Math.floor(Math.random()*n);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -64,9 +64,9 @@ const SFX={
 };
 WF.SFX=SFX;
 let enVoice=null, ttsState='unknown', ttsDead=false, ttsHeard=false;
-function pickVoice(){ if(!('speechSynthesis' in window)){ ttsState='none'; return; } const v=speechSynthesis.getVoices(); if(!v.length) return; const en=v.filter(x=>/^en[-_]/i.test(x.lang)); if(!en.length){ ttsState='none'; return; }
+function pickVoice(){ if(!window.speechSynthesis){ ttsState='none'; return; } const v=speechSynthesis.getVoices(); if(!v.length) return; const en=v.filter(x=>/^en[-_]/i.test(x.lang)); if(!en.length){ ttsState='none'; return; }
   enVoice = en.find(x=>/en[-_]US/i.test(x.lang)&&/(Google|Samantha|Aria|Jenny|Zira|Natural)/i.test(x.name)) || en.find(x=>/en[-_]US/i.test(x.lang)) || en[0]; ttsState='ok'; }
-if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; setTimeout(pickVoice,1200); } else ttsState='none';
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; setTimeout(pickVoice,1200); } else ttsState='none';
 function say(text){
   if(!text || !sndOn || ttsState==='none' || G.auto) return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/\bTV\b/g,'T V')); u.lang='en-US'; if(enVoice) u.voice=enVoice; u.rate=G.grade===6?.92:.8; u.pitch=1.05;
@@ -107,7 +107,7 @@ function pop(x,y,txt,col,big){
 /* ---------- 판 시작 ---------- */
 function startRound(g,u,ri,opts){
   opts=opts||{};
-  G.grade=g; G.unit=u; G.ri=ri; G.endless=!!opts.endless; G.storm=!!opts.storm; G.over=false; G.paused=false; G.started=true; G.reported=false; G.redo=0; FX=[];
+  G.grade=g; G.unit=u; G.ri=ri; G.endless=!!opts.endless; G.storm=!!opts.storm; G.over=false; G.paused=false; G.started=true; G.reported=false; G.redo=0; G.missLog=[]; FX=[];
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WF.fails[fk]||0);
   const assist = (G.endless||G.sim||G.auto) ? 0 : (fl>=3?2:fl>=2?1:0);
   const bait = (opts.bait&&opts.bait!=='worm'&&(G.auto||wal.baits[opts.bait]>0)) ? opts.bait : 'worm';
@@ -142,7 +142,7 @@ function onEv(k,o){
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
   else if(k==='warn'){ SFX.warn(); }
   else if(k==='thrash'){ SFX.warn(); shake(4,.3); }
-  else if(k==='wrong'){ SFX.bad(); pop(o.f.x,o.f.y-30,'앗! 미끼를 뺏겼어요','#ff6b6b'); }
+  else if(k==='wrong'){ missAdd(S.q); SFX.bad(); pop(o.f.x,o.f.y-30,'앗! 미끼를 뺏겼어요','#ff6b6b'); }
   else if(k==='bait'){ G.shownBaits=-1; flashHud('#baits'); if(o.why==='thief'){ SFX.gull(); toast('갈매기가 미끼를 가져갔어요!'); } }
   else if(k==='thief'){ }
   else if(k==='snap'){ shake(10,.4); SFX.snap(); toast('줄이 끊어졌어요! 느낌표에 손을 떼요'); splash(S.hook.x,S.hook.y,12); }
@@ -160,11 +160,19 @@ function onEv(k,o){
   else if(k==='bigshow'){ SFX.big(); banner('큰 놈이 나타났어요!','깊은 곳에 숨어 있어요',2000); }
   else if(k==='quiz'){ showQuiz(); }
   else if(k==='qgood'){ SFX.good(); hideQuiz(); }
-  else if(k==='qbad'){ SFX.bad(); hideQuiz(); }
+  else if(k==='qbad'){ missAdd(G.quizQ); SFX.bad(); hideQuiz(); }
   else if(k==='end'){ finishRound(); }
 }
 
 /* ---------- 마무리 ---------- */
+/* 틀린 말을 결과 화면에서 다시 보게 */
+function missAdd(q){ if(q && q.key && !G.missLog.some(m=>m.k===q.key)) G.missLog.push({k:q.key,u:q.unit||G.unit}); }
+WF.missList=function(){
+  const r=[]; (G.missLog||[]).forEach(m=>{ if(r.length>=4) return; const U=C['g'+G.grade][m.u-1], k=m.k.slice(2); let o=null;
+    if(m.k[0]==='w'){ const w=U.words.find(x=>x.en===k); if(w) o={en:w.en,ko:w.ko,say:w.en}; } else if(m.k[0]==='s'){ const s=U.sentences.find(x=>x.en===k); if(s) o={en:s.en,ko:s.ko,say:s.en}; }
+    else { const x=U.qa.find(x=>x.q+'|'+x.a===k); if(x) o={en:x.q+' '+x.a,ko:x.ko.join(' → '),say:x.q+' '+x.a}; }
+    if(o) r.push(o); }); return r;
+};
 function finishRound(){
   const S=G.S; if(G.reported) return; G.reported=true; G.over=true;
   try{ speechSynthesis.cancel(); }catch(e){}
@@ -244,7 +252,7 @@ function refreshPrompt(){
   const emo=$('#pEmo'), big=$('#pBig'), sub=$('#pSub'), built=$('#pBuilt');
   emo.textContent=h.emoji||''; emo.style.display=h.emoji?'':'none';
   let b=h.big||'';
-  if(h.listen){ b = lt ? (Q.say||'') : ''; }
+  if(h.listen){ b = lt ? (Q.ko||Q.say||'') : ''; }
   big.textContent=b; big.className = (b.length>22?'long':b.length>14?'mid':'');
   big.style.display = b?'':'none';
   sub.textContent=h.sub||''; sub.style.display=h.sub?'':'none';
@@ -257,7 +265,7 @@ function refreshPrompt(){
 }
 WF.refreshPrompt=refreshPrompt; WF.sayCur=()=>{ const S=G.S; const Q=S&&(S.quiz?S.quiz.q:S.q); if(Q&&Q.say) say(Q.say); };
 function showQuiz(){
-  const S=G.S, Z=S.quiz, box=$('#quiz'); refreshPrompt(); box.innerHTML='';
+  const S=G.S, Z=S.quiz, box=$('#quiz'); G.quizQ=Z.q; refreshPrompt(); box.innerHTML='';
   if(Z.q.say) say(Z.q.say);
   Z.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='qopt'; b.textContent=o.t||o.e||''; b.onclick=()=>{ FE.answer(S,i); }; box.appendChild(b); });
   box.classList.add('show'); $('#quizT').classList.add('show');

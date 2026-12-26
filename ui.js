@@ -150,10 +150,12 @@ WF.onFinish=function(res){
   if(res.zoneReward!=null) h+='<p class="rl2 zr2">희귀 물고기가 수족관에 왔어요! +40</p>';
   if(res.newSp.length) h+='<p class="rl2">도감에 새 물고기 '+res.newSp.length+'종!</p>';
   h+='<div class="catchrow" id="catchRow"></div>';
+  const ml=WF.missList(); if(ml.length) h+='<div class="mst">다시 볼 말</div><div class="msl">'+ml.map(()=>'<button>'+SND(true)+'<span><b></b><small></small></span></button>').join('')+'</div>';
   h+='<div class="rbtns">';
   if(!res.endless && res.win && ri<19) h+='<button class="big" id="rNext">다음 판</button>';
   h+='<button class="'+((res.win&&!res.endless&&ri<19)?'pill':'big')+'" id="rAgain">다시 하기</button><button class="pill" id="rList">판 고르기</button>'+(res.catches.length?'<button class="pill" id="rTank2">수족관</button>':'')+'</div>';
-  el.innerHTML=h; $('#result').classList.add('show');
+  el.innerHTML=h; el.scrollTop=0; $('#result').classList.add('show');
+  el.querySelectorAll('.msl button').forEach((b,i)=>{ b.querySelector('b').textContent=ml[i].en; b.querySelector('small').textContent=ml[i].ko; b.onclick=()=>WF.say(ml[i].say); });
   const row=$('#catchRow'); res.catches.slice(-10).forEach(ct=>{ const cvs=document.createElement('canvas'); cvs.width=64; cvs.height=40; cvs.className='ci'; const cc=cvs.getContext('2d'); if(ct.big==='boss') A.fishIcon(cc,32,20,56,g,200+Math.floor(ri/4),false,1); else A.fishIcon(cc,32,20,56,g,ct.big?100:ct.sp,ct.gold,1); row.appendChild(cvs); });
   const rn=$('#rNext'); if(rn) rn.onclick=()=>{ $('#result').classList.remove('show'); openGear(g,u,ri+1); };
   $('#rAgain').onclick=()=>{ $('#result').classList.remove('show'); const L=G.lastPlay; if(L) openGearAgain(L); };
@@ -255,6 +257,15 @@ function renderBook(){
 document.querySelectorAll('#book .gb').forEach(b=>b.onclick=()=>{ bookTab=b.dataset.t; SFX.tap(); renderBook(); });
 $('#bkBack').onclick=()=>{ SFX.tap(); renderTitle(); show('title'); };
 
+/* 브라우저·태블릿의 '뒤로': 낚시 중에는 멈춤, 멈춤·결과에서는 판 고르기로, 거기서는 첫 화면으로 */
+function goBack(){
+  const s=G.screen; if(s==='title') return false;
+  if(s==='game'){ if($('#result').classList.contains('show')) $('#rList').click(); else if(G.paused) $('#pQuit').click(); else if(!G.over) WF.pause(true); }
+  else if(s==='rounds' && $('#gear').classList.contains('show')) $('#gBack').click();
+  else $({rounds:'#rBack',shop:'#sBack',tank:'#tBack',book:'#bkBack'}[s]).click();
+  return true;
+}
+try{ CL.back(goBack); }catch(e){}
 /* ---------- 반복 그리기(시작·수족관) ---------- */
 (function loop(){ const t=performance.now()/1000; if(G.screen==='title') heroDraw(t); else if(G.screen==='tank') tankDraw(t); requestAnimationFrame(loop); })();
 
