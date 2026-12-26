@@ -218,3 +218,5 @@ body.g6 #hud .ib{background:rgba(0,0,0,.42);color:#fff}
  #title .uc{height:auto}
  #title .foot{position:static;margin:0;justify-content:center}
 }
+/* 태블릿 가로에서 열두 단원이 한 화면에 들어가게 */
+@media (min-width:768px) and (min-height:600px) and (max-height:820px){#hero{height:clamp(96px,18vh,150px)}}
