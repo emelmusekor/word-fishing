@@ -142,7 +142,7 @@ function onEv(k,o){
   else if(k==='fight'){ if(!store.get('tut3',0) && !G.auto){ store.set('tut3',1); G.hint='꾹 눌러서 당겨요 · 느낌표(!)가 보이면 손을 떼요!'; G.hintT=5; } }
   else if(k==='warn'){ SFX.warn(); }
   else if(k==='thrash'){ SFX.warn(); shake(4,.3); }
-  else if(k==='wrong'){ missAdd(S.q); SFX.bad(); pop(o.f.x,o.f.y-30,S.spec.bonus?'앗! 8초 줄었어요':'앗! 미끼를 뺏겼어요','#ff6b6b'); }
+  else if(k==='wrong'){ missAdd(S.q); SFX.bad(); pop(o.f.x,o.f.y-30,S.spec.bonus?'앗! 10초 줄었어요':'앗! 미끼를 뺏겼어요','#ff6b6b'); }
   else if(k==='bait'){ G.shownBaits=-1; flashHud(o.why==='time'?'#timeTxt':'#baits'); if(o.why==='thief'){ SFX.gull(); toast('갈매기가 미끼를 가져갔어요!'); } }
   else if(k==='thief'){ }
   else if(k==='snap'){ shake(10,.4); SFX.snap(); toast('줄이 끊어졌어요! 느낌표에 손을 떼요'); splash(S.hook.x,S.hook.y,12); }

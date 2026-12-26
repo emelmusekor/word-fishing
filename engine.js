@@ -35,7 +35,7 @@ function fitGoal(S){
   S.tpq=spec.tpq||(S.g===4?15:13); if(S.endless) return;
   spec.kinds.forEach(k=>{ for(let i=0;i<4;i++){ const q=QG.make(c,k); if(q) q.waves.forEach((w,j)=>{ t+=readSec(S,q,j)*(spec.tpq?.85:1); n++; }); } });
   const per=t/Math.max(1,n)+5;
-  if(spec.fixedTime) S.goal=Math.max(6,Math.min(spec.goal,Math.floor(spec.fixedTime/(per+1))));
+  if(spec.fixedTime) S.goal=Math.max(6,Math.min(spec.goal,Math.floor(spec.fixedTime/(per+2))))-S.assist;
   else if(per>S.tpq){ S.goal=Math.max(8,Math.round(spec.goal*S.tpq/per)); S.tpq=per; }
 }
 
@@ -164,7 +164,7 @@ function tugEnd(S){
   if(H.kind==='wrong'){
     f.state='away'; f.t=0; f.dir=(f.x<S.W/2)?-1:1; emit(S,'wrong',{f:f}); S.combo=0;
     if(!S.spec.bonus) S.fish.forEach(o=>{ if(o.wave===S.waveId && o.ok && o.type==='opt' && o.state==='swim') o.flash=1.1; });
-    if(S.spec.bonus){ S.timeLeft-=8; emit(S,'bait',{why:'time',left:S.baits}); } else loseBait(S,'wrong');
+    if(S.spec.bonus){ S.timeLeft-=10; emit(S,'bait',{why:'time',left:S.baits}); } else loseBait(S,'wrong');
   } else if(H.kind==='boot'){
     S.stats.boots++; const c = rnd()<.4 ? 3 : 0; S.coins+=c; f.state='lift'; f.t=0; f.junk=1; emit(S,'boot',{f:f,coins:c});
   } else if(H.kind==='chest'){
