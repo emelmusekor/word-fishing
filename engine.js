@@ -40,6 +40,9 @@ function fitGoal(S){
 }
 
 /* ---------- 판 만들기 ---------- */
+/* 읽다가 미끼를 뺏길 때마다 늘어나는 읽기 여유. 켜 둔 동안 학년마다 다음 판으로 이어진다 */
+const PACE={4:1,6:1};
+function moreTime(S){ if(S.endless) return; S.slowK=Math.min(2.2,S.slowK+.35); if(!S.auto) PACE[S.g]=S.slowK; }
 function newRound(g,u,ri,o){
   o=o||{};
   const endless=!!o.endless, spec = endless ? {id:'endless',name:'끝없는 낚시',kinds:QG.ENDLESS[g],mix:true,goal:9999,sp:1,wx:o.storm?'rain':'',storm:!!o.storm} : QG.ROUNDS[g][ri];
@@ -54,6 +57,7 @@ function newRound(g,u,ri,o){
     wx:spec.wx||'', ice:!!spec.ice, holes:[.2,.5,.8], goldAll:!!spec.golden, spd:1, rodX:0, rodTX:0, pendingBoss:false, bossFish:null, gull:0, thiefT:0, pickOn:!o.auto||!!o.pick, pickDone:false, pick:null, goldLeft:0, goldW:false, lan:!!spec.lan, lightR:170, light:{x:500,y:350,on:false}
   };
   fitGoal(S);
+  S.slowK = (endless||S.auto) ? 1 : Math.max(1+.3*S.assist, 1+(PACE[g]-1)*.7); if(!endless&&!S.auto) PACE[g]=S.slowK;
   S.baitMax = (spec.xb|0) + 6 + (endless?0:Math.max(0,Math.round(((spec.bonus?12:S.goal)-12)*(g===4?.5:.65)))) + clamp(gear.bucket|0,0,1) + (S.assist>=1?1:0) + (!endless && ri<2 ? 1 : 0) + (spec.boss ? 1 : 0);
   S.baits = S.baitMax; /* 갈매기: 처음에는 천천히 한 개만, 계속 가만히 있으면 자주 더 많이 */
   S.idleLim = 8; S.thiefN = S.baitMax>=7 ? 2 : 1; S.idleGap = Math.min(4, 17/Math.ceil((S.baitMax-1)/S.thiefN));
@@ -107,7 +111,7 @@ function spawnWave(S){
   // 가로 자리를 고르게 흩어 놓기
   const slots=lanes.length>3?shuffle([.14,.32,.5,.68,.86]):shuffle([.2,.5,.8]); fs.forEach((f,i)=>{ f.x = clamp(S.W*slots[i]+ (rnd()-.5)*S.W*.12, f.w/2+12, S.W-f.w/2-12); S.fish.push(f); });
   if(S.lan && !S.lanDemo){ S.lanDemo=1; const d=fs[0]; S.light={x:d.x,y:d.y,on:true}; }
-  const rs=readSec(S,q,S.wi)*(S.endless?1-.5*clamp(S.got/60,0,1):1); S.readT=rs>8?rs:0;
+  const rs=readSec(S,q,S.wi)*(S.endless?1-.5*clamp(S.got/60,0,1):S.slowK); S.readT=rs>8?rs:0;
   S.waveReady=true; S.idle=-Math.max(S.g===6?1.8:1.2,rs-4); S.waveT=0; S.mLeft=q.multi||1;
   emit(S,'wave',{q:q,wi:S.wi});
 }
@@ -256,7 +260,7 @@ function finish(S,win,reason){
 function openQuiz(S){
   const H=S.hook, F=H.fight; F.frozen=true; F.reel=false;
   const q=QG.quizQ(S.ctx,S.spec), lanes=shuffle(q.waves[0].lanes.filter(l=>!l.wall));
-  S.quiz={q, opts:lanes, left:Math.max(9,Math.round(readSec(S,q,0)+2)), key:q.key};
+  S.quiz={q, opts:lanes, left:Math.max(9,Math.round((readSec(S,q,0)+2)*S.slowK)), key:q.key};
   emit(S,'quiz',{q:q});
 }
 function answer(S,i){
@@ -277,8 +281,8 @@ function update(S,dt){
   S.t+=dt;
   if(S.bot) botStep(S,dt);
   // 시간
-  if(!S.endless){ S.timeLeft-=dt; if(S.timeLeft<=0){ S.timeLeft=0; finish(S,false,'time'); return; } }
-  if(S.quiz){ S.quiz.left-=dt; if(S.quiz.left<=0){ const wrong=S.quiz.opts.findIndex(o=>!o.ok); answer(S,wrong); } if(S.over) return; }
+  if(!S.endless){ S.timeLeft-=S.readT>0?dt/S.slowK:dt; if(S.timeLeft<=0){ S.timeLeft=0; finish(S,false,'time'); return; } }
+  if(S.quiz){ S.quiz.left-=dt; if(S.quiz.left<=0){ moreTime(S); const wrong=S.quiz.opts.findIndex(o=>!o.ok); answer(S,wrong); } if(S.over) return; }
   // 새 문제 물고기
   if(S.pend>0 && S.phase!=='boss'){ S.pend-=dt; if(S.pend<=0 && S.q){ spawnWave(S); } }
   // 물고기
@@ -315,7 +319,7 @@ function update(S,dt){
   const idleNow = H.st==='ready' && !S.quiz && (S.waveReady || S.phase==='boss');
   if(idleNow){
     S.idle+=dt; S.gull = clamp((S.idle-(S.idleLim-1.6))/1.6,0,1);
-    if(S.idle>=S.idleLim){ const n=S.stole?S.thiefN:1; S.idle=S.idleLim-S.idleGap; S.stole=1; S.stats.thief++; emit(S,'thief',{}); for(let i=0;i<n&&!S.over;i++) loseBait(S,'thief'); }
+    if(S.idle>=S.idleLim){ const n=S.stole?S.thiefN:1; S.idle=S.idleLim-S.idleGap; if(!S.stole) moreTime(S); S.stole=1; S.stats.thief++; emit(S,'thief',{}); for(let i=0;i<n&&!S.over;i++) loseBait(S,'thief'); }
   } else S.gull=Math.max(0,S.gull-dt*2);
   // 장화·보물 상자·큰 놈
   if(S.phase==='play' && !S.endless || S.endless){
