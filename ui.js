@@ -11,7 +11,7 @@ const star=on=>STAR.replace('CLR',on?'#ffd23f':'#cfd6e6');
 const SND=on=>'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>'+(on?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>')+'</svg>';
 const units=g=>C['g'+g];
 const WXTAG={rain:'비',night:'밤',ice:'얼음',dusk:'노을'};
-const ZONECLR={dawn:'#e8789a',brook:'#2f9ee8',sunset:'#ff8a3d',moonlake:'#33307c',sea:'#2f7fd8',reef:'#1fb8b0',deep:'#223a8a',ice:'#6fb3d8',starpond:'#5a3fb0',trench:'#0f2a6a'};
+const ZONECLR={dawn:'#c8456e',brook:'#157abd',sunset:'#c64e00',moonlake:'#33307c',sea:'#2675cc',reef:'#0e837b',deep:'#223a8a',ice:'#2d7ca7',starpond:'#5a3fb0',trench:'#0f2a6a'};
 
 /* 첫 화면으로 돌아오면 고르던 단원이 목록에 보이게 한다 */
 function seeUnit(u){ const g=$('#unitGrid'), b=g.children[u-1]; if(!b||g.scrollHeight<=g.clientHeight+4) return; g.scrollTop+=b.getBoundingClientRect().top-g.getBoundingClientRect().top-(g.clientHeight-b.offsetHeight)/2; }
