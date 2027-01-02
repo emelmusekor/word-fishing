@@ -223,7 +223,7 @@ function tankDraw(t){
   const dt=1/60;
   tk.fish.forEach(f=>{ f.x+=f.dir*f.v*dt; if(f.x<f.w/2){ f.x=f.w/2; f.dir=1; } if(f.x>W-f.w/2){ f.x=W-f.w/2; f.dir=-1; } const y=f.y+Math.sin(t*1.2+f.ph)*8;
     c.save(); c.translate(f.x,y); c.scale(f.dir,1); if(f.e.boss) A.bossBody(c,f.e.boss,f.w,f.h,t+f.ph); else A.body(c,A.styleOf(g,f.e.sp,f.e.gold),f.w,f.h,t+f.ph); c.restore(); });
-  if(!tk.fish.length){ c.fillStyle='rgba(255,255,255,.9)'; c.font='800 22px "Malgun Gothic",sans-serif'; c.textAlign='center'; c.fillText('낚시를 하면 물고기가 여기로 와요',W/2,H*.45); }
+  if(!tk.fish.length){ c.fillStyle='rgba(255,255,255,.9)'; c.font='800 22px "Malgun Gothic",sans-serif'; c.textAlign='center'; c.lineJoin='round'; c.lineWidth=7; c.strokeStyle='rgba(5,48,66,.82)'; c.strokeText('낚시를 하면 물고기가 여기로 와요',W/2,H*.45); c.fillText('낚시를 하면 물고기가 여기로 와요',W/2,H*.45); }
 }
 $('#tankCv').addEventListener('pointerdown',e=>{
   if(!tk) return; const r=e.currentTarget.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null,bd=1e9;
